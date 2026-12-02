@@ -1,5 +1,7 @@
 """Tests for plan mode — reverse hardware analysis."""
 
+import pytest
+
 from core.model_intelligence import _gpu_class_for_vram, plan_hardware_for_model
 
 
@@ -42,6 +44,15 @@ class TestPlanHardwareForModel:
         assert small_q4 is not None
         assert large_q4 is not None
         assert large_q4["vram_needed"] > small_q4["vram_needed"]
+
+    @pytest.mark.parametrize(
+        ("name", "params"),
+        [("llama-3-8b", 8.0), ("llama-3-70b", 70.0), ("mixtral-8x7b", 8 * 7 * 0.85)],
+    )
+    def test_quant_multipliers_apply_to_parameter_count(self, name, params):
+        plans = {p["quant"]: p for p in plan_hardware_for_model(name, target_context=0)}
+        assert plans["FP16"]["size_gb"] == pytest.approx(round(params * 2.0 + 0.5, 1))
+        assert plans["Q4_K_M"]["size_gb"] == pytest.approx(round(params * 0.55 + 0.5, 1))
 
     def test_custom_context_length(self):
         plans_4k = plan_hardware_for_model("llama-3-8b", target_context=4096)
