@@ -49,6 +49,7 @@ def test_coverage_runs_pytest_cov_with_explicit_baseline_override(tmp_path, monk
                 "pytest",
                 "-q",
                 "--cov=.",
+                "--cov-branch",
                 "--cov-report=term-missing",
                 "--cov-fail-under=0",
             ],
@@ -80,6 +81,7 @@ def test_coverage_uses_project_threshold_when_override_is_omitted(tmp_path, monk
             "pytest",
             "-q",
             "--cov=.",
+            "--cov-branch",
             "--cov-report=term-missing",
         ]
     ]

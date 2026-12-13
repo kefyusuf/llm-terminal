@@ -18,6 +18,9 @@ on:
       - master
       - main
 
+permissions:
+  contents: read
+
 jobs:
   verify:
     strategy:
@@ -29,16 +32,16 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - name: Setup Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: ${{ matrix.python-version }}
 
       - name: Install lock tooling
         run: |
-          python -m pip install --upgrade pip "pip-tools==7.5.3"
+          python -m pip install --upgrade pip "pip-tools==7.7.0"
 
       - name: Bootstrap environment
         run: python scripts/dev.py bootstrap
@@ -51,7 +54,7 @@ jobs:
 
       - name: Upload verify logs
         if: failure()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: verify-logs-${{ matrix.os }}-py${{ matrix.python-version }}
           path: verify.log
@@ -76,7 +79,7 @@ jobs:
 
       - name: Preserve opt-in recovery report
         if: always() && github.event_name == 'workflow_dispatch' && inputs.live_hf_recovery && matrix.python-version == '3.12'
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: hf-recovery-${{ matrix.os }}-${{ github.sha }}
           path: .venv/hf-recovery-live-report.json
@@ -88,16 +91,16 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - name: Setup Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.12"
 
       - name: Install lock tooling
         run: |
-          python -m pip install --upgrade pip "pip-tools==7.5.3"
+          python -m pip install --upgrade pip "pip-tools==7.7.0"
 
       - name: Bootstrap environment
         run: python scripts/dev.py bootstrap
@@ -110,7 +113,7 @@ jobs:
 
       - name: Upload coverage logs
         if: failure()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: coverage-logs-ubuntu-py3.12
           path: coverage.log
@@ -121,33 +124,53 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - name: Setup Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.12"
 
       - name: Bootstrap environment
         run: python scripts/dev.py bootstrap
 
-      - name: Run staged mypy gate
+      - name: Run mypy gate
         shell: bash
         run: |
           set -o pipefail
           .venv/bin/python -m mypy \
-            core downloads results terminal_ui \
-            app/search_results_state.py \
-            search/search_cache.py search/search_orchestration.py \
+            api_server.py cli.py config.py main.py tui_app.py \
+            app core downloads providers results search terminal_ui \
             2>&1 | tee typecheck.log
 
       - name: Upload typecheck logs
         if: failure()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: typecheck-logs-ubuntu-py3.12
           path: typecheck.log
           if-no-files-found: ignore
+
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Setup Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+
+      - name: Install pip-audit
+        run: python -m pip install "pip-audit==2.10.1"
+
+      - name: Audit locked dependencies
+        run: >-
+          pip-audit --require-hashes --disable-pip
+          -r requirements/requirements-linux.txt
+          -r requirements/requirements-dev-linux.txt
 
   smoke:
     strategy:
@@ -159,16 +182,16 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - name: Setup Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: ${{ matrix.python-version }}
 
       - name: Install lock tooling
         run: |
-          python -m pip install --upgrade pip "pip-tools==7.5.3"
+          python -m pip install --upgrade pip "pip-tools==7.7.0"
 
       - name: Bootstrap environment
         run: python scripts/dev.py bootstrap
@@ -181,7 +204,7 @@ jobs:
 
       - name: Upload smoke logs
         if: failure()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: smoke-logs-${{ matrix.os }}-py${{ matrix.python-version }}
           path: smoke.log
@@ -192,16 +215,16 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - name: Setup Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.12"
 
       - name: Install lock tooling
         run: |
-          python -m pip install --upgrade pip "pip-tools==7.5.3"
+          python -m pip install --upgrade pip "pip-tools==7.7.0"
 
       - name: Bootstrap environment
         run: python scripts/dev.py bootstrap
@@ -220,7 +243,7 @@ jobs:
 
       - name: Upload macOS logs
         if: failure()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: macos-logs-py3.12
           path: |

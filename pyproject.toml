@@ -106,8 +106,10 @@ addopts = "-q"
 # ---------------------------------------------------------------------------
 [tool.coverage.run]
 source = ["."]
+branch = true
 omit = ["tests/*", "scripts/*"]
 
 [tool.coverage.report]
 show_missing = true
-fail_under = 60
+# Ratchet: raise this as coverage grows; never lower it (82% branch coverage on 2026-12-13).
+fail_under = 80
