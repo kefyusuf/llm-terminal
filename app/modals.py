@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from rich.markup import escape
+from rich.text import Text
 from textual import on
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical, VerticalScroll
@@ -146,33 +148,33 @@ class ModelDetailModal(ModalScreen):
                     if isinstance(required, int) and isinstance(free, int):
                         reason += f"\nRequired: {required / 1024**3:.1f} GiB; free: {free / 1024**3:.1f} GiB."
                 yield Label(reason, id="download-block-reason", markup=False)
-            yield Label(f"🤖 {self.data['name']}", id="modal-title")
+            yield Label(Text(f"🤖 {self.data['name']}"), id="modal-title")
 
             yield Label("")
             yield Label("[bold #63b3ed]📊 Model Information[/bold #63b3ed]")
             yield Label(
-                f"[#718096]Source:[/#718096] [#e2e8f0]{self.data['source']} / {self.data.get('publisher', '-')}[/#e2e8f0]"
+                f"[#718096]Source:[/#718096] [#e2e8f0]{escape(str(self.data['source']))} / {escape(str(self.data.get('publisher', '-')))}[/#e2e8f0]"
             )
             yield Label(
-                f"[#718096]Provider:[/#718096] [#e2e8f0]{self.data.get('provider', '-')}[/#e2e8f0]"
+                f"[#718096]Provider:[/#718096] [#e2e8f0]{escape(str(self.data.get('provider', '-')))}[/#e2e8f0]"
             )
             yield Label(
-                f"[#718096]Use Case:[/#718096] [#e2e8f0]{self.data.get('use_case', '-')}[/#e2e8f0]"
+                f"[#718096]Use Case:[/#718096] [#e2e8f0]{escape(str(self.data.get('use_case', '-')))}[/#e2e8f0]"
             )
             yield Label(
-                f"[#718096]Scale:[/#718096] [#e2e8f0]{self.data.get('params', '-')}[/#e2e8f0]"
+                f"[#718096]Scale:[/#718096] [#e2e8f0]{escape(str(self.data.get('params', '-')))}[/#e2e8f0]"
             )
 
             yield Label("")
             yield Label("[bold #63b3ed]⚙️ Technical Specifications[/bold #63b3ed]")
             yield Label(
-                f"[#718096]Format:[/#718096] [#e2e8f0]{self.data.get('quant', '-')}[/#e2e8f0]"
+                f"[#718096]Format:[/#718096] [#e2e8f0]{escape(str(self.data.get('quant', '-')))}[/#e2e8f0]"
             )
             yield Label(
-                f"[#718096]Score:[/#718096] [#4299e1]{self.data.get('score', '-')}[/#4299e1]"
+                f"[#718096]Score:[/#718096] [#4299e1]{escape(str(self.data.get('score', '-')))}[/#4299e1]"
             )
             yield Label(
-                f"[#718096]Size:[/#718096] [#e2e8f0]{self.data.get('size', '-')} {confidence_label}[/#e2e8f0]"
+                f"[#718096]Size:[/#718096] [#e2e8f0]{escape(str(self.data.get('size', '-')))} {confidence_label}[/#e2e8f0]"
             )
             yield Label(
                 f"[#718096]Fit:[/#718096] [{fit_class}]{self.data.get('fit', '-')}[/{fit_class}]"
@@ -181,7 +183,7 @@ class ModelDetailModal(ModalScreen):
 
             yield Label("")
             yield Label("[bold #63b3ed]🚀 Run Command[/bold #63b3ed]")
-            yield Label(cmd_text, id="cmd-box")
+            yield Label(Text(cmd_text), id="cmd-box")
 
             if self.data.get("source") == "Hugging Face":
                 artifact = self.data.get("artifact_metadata") or {}
@@ -352,21 +354,21 @@ class DownloadJobModal(ModalScreen):
             "cancelled": "job-status-cancelled",
             "canceling": "job-status-cancelled",
         }.get(state, "")
-        status_markup = f"[{status_class}]{state}[/{status_class}]" if status_class else state
+        status_markup = f"[{status_class}]{state}[/{status_class}]" if status_class else escape(state)
 
         is_active = state in {"queued", "downloading", "running", "canceling"}
 
         with Vertical(id="job-modal"):
-            yield Label(f"⬇ {self.entry.get('name', '-')}", id="job-title")
+            yield Label(Text(f"⬇ {self.entry.get('name', '-')}"), id="job-title")
 
             yield Label(
-                f"[#718096]Source:[/#718096] [#e2e8f0]{self.entry.get('source', '-')}[/#e2e8f0]"
+                f"[#718096]Source:[/#718096] [#e2e8f0]{escape(str(self.entry.get('source', '-')))}[/#e2e8f0]"
             )
             yield Label(
-                f"[#718096]Publisher:[/#718096] [#e2e8f0]{self.entry.get('publisher', '-')}[/#e2e8f0]"
+                f"[#718096]Publisher:[/#718096] [#e2e8f0]{escape(str(self.entry.get('publisher', '-')))}[/#e2e8f0]"
             )
             yield Label(f"[#718096]Status:[/#718096] {status_markup}")
-            yield Label(f"[#718096]Progress:[/#718096] [#e2e8f0]{progress}[/#e2e8f0]")
+            yield Label(f"[#718096]Progress:[/#718096] [#e2e8f0]{escape(str(progress))}[/#e2e8f0]")
 
             with Horizontal(id="job-button-row"):
                 if is_active:
@@ -479,7 +481,7 @@ class PlanModeModal(ModalScreen):
     def compose(self) -> ComposeResult:
         with Vertical(id="plan-container"):
             yield Label(
-                f"[bold #63b3ed]Hardware Plan: {self.model_name}[/bold #63b3ed]", id="plan-title"
+                f"[bold #63b3ed]Hardware Plan: {escape(str(self.model_name))}[/bold #63b3ed]", id="plan-title"
             )
 
             with Vertical(id="plan-scrollable"):
@@ -506,7 +508,10 @@ class PlanModeModal(ModalScreen):
                     else:
                         color = "#ff7f8f"
 
-                    line = f"[{color}]{quant:<8}[/{color}][#e2e8f0]{size:<10}{vram:<8}{mode:<11}{gpu_class}[/#e2e8f0]"
+                    line = (
+                        f"[{color}]{escape(f'{quant:<8}')}[/{color}]"
+                        f"[#e2e8f0]{escape(f'{size:<10}{vram:<8}{mode:<11}{gpu_class}')}[/#e2e8f0]"
+                    )
                     yield Label(line)
 
             yield Button("Close", id="plan-close-btn")
@@ -581,7 +586,7 @@ class ComparisonModal(ModalScreen):
             )
 
             with Vertical(id="comparison-scrollable"):
-                names = " | ".join(m.get("name", "-")[:18] for m in self.models)
+                names = escape(" | ".join(str(m.get("name", "-"))[:18] for m in self.models))
                 yield Label("")
                 yield Label(f"[bold #e2e8f0]{names}[/bold #e2e8f0]")
                 yield Label("[#4a5568]" + "-" * 78 + "[/#4a5568]")
@@ -618,7 +623,7 @@ class ComparisonModal(ModalScreen):
                 ]
 
                 for label, getter in rows:
-                    vals = " | ".join(getter(m)[:18].ljust(18) for m in self.models)
+                    vals = escape(" | ".join(str(getter(m))[:18].ljust(18) for m in self.models))
                     yield Label(f"[#718096]{label:<12}[/#718096][#e2e8f0]{vals}[/#e2e8f0]")
 
             yield Button("Close", id="comparison-close-btn")
