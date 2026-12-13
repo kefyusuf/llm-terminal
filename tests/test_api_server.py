@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 import pytest
 
-from api_server import DEFAULT_HOST, create_server
+from api_server import DEFAULT_HOST, create_server, is_allowed_host_header
 from providers.capabilities import get_all_provider_capabilities
 
 
@@ -112,6 +112,67 @@ def _get_error(path, port):
         urllib.request.urlopen(req, timeout=5)
     payload = json.loads(exc_info.value.read().decode())
     return exc_info.value.code, payload
+
+
+def _get_with_host(path, port, host_header):
+    """Return ``(status, payload)`` for a request carrying an explicit Host header."""
+    url = f"http://{DEFAULT_HOST}:{port}{path}"
+    req = urllib.request.Request(url, headers={"Host": host_header})
+    try:
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            return resp.status, json.loads(resp.read().decode())
+    except urllib.error.HTTPError as exc:
+        return exc.code, json.loads(exc.read().decode())
+
+
+class TestHostHeaderValidation:
+    @pytest.mark.parametrize(
+        "host",
+        [
+            "127.0.0.1:8787",
+            "localhost:8787",
+            "LOCALHOST:8787",
+            "[::1]:8787",
+            "127.0.0.1",
+            "localhost",
+        ],
+    )
+    def test_loopback_hosts_for_this_port_are_allowed(self, host):
+        assert is_allowed_host_header(host, 8787, DEFAULT_HOST)
+
+    @pytest.mark.parametrize(
+        "host",
+        [
+            None,
+            "",
+            "evil.example",
+            "evil.example:8787",
+            "127.0.0.1.evil.example:8787",
+            "localhost:9999",
+            "127.0.0.1:",
+            "127.0.0.1:abc",
+            "[::1",
+            "[::1]x",
+        ],
+    )
+    def test_other_hosts_are_rejected(self, host):
+        assert not is_allowed_host_header(host, 8787, DEFAULT_HOST)
+
+    def test_explicit_non_loopback_bind_host_is_allowed(self):
+        assert is_allowed_host_header("192.168.1.20:8787", 8787, "192.168.1.20")
+        assert not is_allowed_host_header("0.0.0.0:8787", 8787, "0.0.0.0")
+
+    def test_rebinding_host_gets_421_without_data(self, api_server):
+        _, port = api_server
+        status, payload = _get_with_host("/api/v1/system", port, f"evil.example:{port}")
+        assert status == 421
+        assert set(payload) == {"error"}
+
+    def test_loopback_host_still_served(self, api_server):
+        _, port = api_server
+        status, payload = _get_with_host("/health", port, f"localhost:{port}")
+        assert status == 200
+        assert payload["status"] == "ok"
 
 
 class TestHealthEndpoint:
