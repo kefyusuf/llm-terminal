@@ -3,6 +3,7 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from copy import deepcopy
+from urllib.parse import urlencode
 
 from bs4 import BeautifulSoup
 from requests.exceptions import ConnectionError, RequestException, Timeout
@@ -21,6 +22,7 @@ from core.utils import (
     infer_quant_from_name,
     parse_retry_after_seconds,
 )
+from downloads.download_lifecycle import is_valid_ollama_model_name
 from providers.base import SearchResult
 
 
@@ -360,7 +362,7 @@ def search_ollama_models(
     try:
         # Ollama doesn't support page-based pagination via URL
         # Always fetch from page 1 and get all results
-        url = f"https://ollama.com/search?q={query}"
+        url = f"https://ollama.com/search?{urlencode({'q': query})}"
         headers = {"User-Agent": "Mozilla/5.0"}
         response = get_session().get(url, headers=headers, timeout=config.settings.ollama_timeout)
 
@@ -407,7 +409,9 @@ def search_ollama_models(
             if not href.startswith("/library/") or "/blog/" in href or "/tags" in href:
                 continue
 
-            model_name = href.replace("/library/", "").strip()
+            model_name = href.removeprefix("/library/").strip()
+            if not is_valid_ollama_model_name(model_name):
+                continue
             unique_key = f"Ollama:{model_name}"
             if unique_key in found_keys:
                 continue

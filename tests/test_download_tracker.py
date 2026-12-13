@@ -230,6 +230,26 @@ class TestDeleteEntry:
         assert ok
         remove.assert_called_once_with("test-id", delete_data=True)
 
+    def test_ollama_rm_is_skipped_for_names_that_look_like_flags(self, manager):
+        manager.download_registry["bad-id"] = {"state": "completed", "source": "Ollama", "name": "--all"}
+        with (
+            patch("downloads.manager.DownloadManager.delete_job"),
+            patch("subprocess.run") as run,
+        ):
+            ok, message, _, _ = manager.delete_entry("bad-id", delete_data=True)
+        run.assert_not_called()
+        assert ok is True
+        assert "not a valid Ollama model name" in message
+
+    def test_ollama_rm_runs_for_valid_names(self, manager):
+        manager.download_registry["ok-id"] = {"state": "completed", "source": "Ollama", "name": "llama3"}
+        with (
+            patch("downloads.manager.DownloadManager.delete_job"),
+            patch("subprocess.run", return_value=MagicMock(returncode=0, stderr="")) as run,
+        ):
+            manager.delete_entry("ok-id", delete_data=True)
+        assert run.call_args.args[0] == ["ollama", "rm", "llama3"]
+
     def test_deletes_idle_entry(self, manager):
         manager.download_registry["test-id"] = {"state": "completed", "source": "Ollama", "name": "llama3"}
         with patch("downloads.manager.DownloadManager.delete_job"):

@@ -12,6 +12,7 @@ from textual.widgets import Button, Label
 
 from app.download_progress import DownloadProgressPanel
 from core.logging_ import get_logger
+from downloads.download_lifecycle import ollama_run_command
 from downloads.download_manager import download_target_id
 from downloads.download_status import is_active_state
 from downloads.preflight import hf_download_command
@@ -109,7 +110,7 @@ class ModelDetailModal(ModalScreen):
 
     def compose(self) -> ComposeResult:
         if self.data["source"] == "Ollama":
-            cmd_text = f"ollama run {self.data['name']}"
+            cmd_text = ollama_run_command(str(self.data["name"]))
         else:
             try:
                 cmd_text = hf_download_command(self.data)
@@ -241,7 +242,7 @@ class ModelDetailModal(ModalScreen):
     @on(Button.Pressed, "#copy-btn")
     def copy_command(self):
         if self.data["source"] == "Ollama":
-            cmd_text = f"ollama run {self.data['name']}"
+            cmd_text = ollama_run_command(str(self.data["name"]))
         else:
             try:
                 cmd_text = hf_download_command(self.data)
