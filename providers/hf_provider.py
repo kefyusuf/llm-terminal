@@ -25,6 +25,8 @@ from providers.capabilities import get_provider_capabilities
 _HF_MAX_ATTEMPTS = 3
 _HF_BACKOFF_BASE_SECONDS = 0.5
 _HF_BACKOFF_MAX_SECONDS = 4.0
+# Longer server-requested waits are reported to the user instead of blocking search.
+_HF_RETRY_AFTER_MAX_SECONDS = 30.0
 
 
 class HuggingFaceProvider:
@@ -215,7 +217,10 @@ def _list_hf_models_with_retry(api, **kwargs):
         except HfHubHTTPError as exc:
             if attempt >= _HF_MAX_ATTEMPTS or not _is_retryable_hf_http_error(exc):
                 raise
-            time.sleep(_hf_retry_delay_seconds(exc, attempt))
+            delay = _hf_retry_delay_seconds(exc, attempt)
+            if delay > _HF_RETRY_AFTER_MAX_SECONDS:
+                raise
+            time.sleep(delay)
         except RequestException as exc:
             if attempt >= _HF_MAX_ATTEMPTS:
                 raise
