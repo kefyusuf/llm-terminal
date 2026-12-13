@@ -7,6 +7,7 @@ These are unmeasured ranking heuristics; provenance records their inputs and def
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
 from .model_intelligence import QUANT_MULTIPLIERS
@@ -16,6 +17,13 @@ from .model_intelligence import QUANT_MULTIPLIERS
 # ---------------------------------------------------------------------------
 
 GPU_BANDWIDTH: dict[str, int] = {
+    # NVIDIA — RTX 50 series
+    "RTX 5090": 1792,
+    "RTX 5080": 960,
+    "RTX 5070 Ti": 896,
+    "RTX 5070": 672,
+    "RTX 5060 Ti": 448,
+    "RTX 5060": 448,
     # NVIDIA — RTX 40 series
     "RTX 4090": 1008,
     "RTX 4080 SUPER": 717,
@@ -216,36 +224,63 @@ def score_provenance(
 
 
 # Pre-built normalized lookup for find_gpu_bandwidth
-_GPU_BANDWIDTH_NORMALIZED: list[tuple[str, int]] = [
-    (key.lower(), bw) for key, bw in sorted(GPU_BANDWIDTH.items(), key=lambda x: -len(x[0]))
+
+
+def _normalize_gpu_name(name: str) -> str:
+    return re.sub(r"[\s_\-]+", " ", name.lower()).strip()
+
+
+def _key_pattern(key: str) -> re.Pattern[str]:
+    # Whole-token match, so "a10" does not match inside "a100" and "l4" not inside "l40s".
+    body = r"\s".join(re.escape(part) for part in key.split())
+    return re.compile(rf"(?<![a-z0-9]){body}(?![a-z0-9])")
+
+
+_GPU_BANDWIDTH_NORMALIZED: list[tuple[re.Pattern[str], int]] = [
+    (_key_pattern(_normalize_gpu_name(key)), bw)
+    for key, bw in sorted(GPU_BANDWIDTH.items(), key=lambda x: -len(x[0]))
 ]
-_GPU_PARTS_MAP: dict[str, int] = {}
-for key, bw in GPU_BANDWIDTH.items():
-    for part in key.lower().split():
-        if len(part) > 2:
-            _GPU_PARTS_MAP[part] = bw
+
+
+def _build_parts_map() -> dict[str, int]:
+    """Map model-number tokens (``4090``, ``a100``, ``m2``) to a bandwidth.
+
+    Brand and tier words such as ``rtx``, ``super``, ``max`` or ``ultra`` are
+    skipped: they are shared by many GPUs, so matching on them alone returned
+    an arbitrary card's bandwidth (an unknown RTX card got the RTX 2060's).
+    A token shared by several entries keeps the lowest, most conservative value.
+    """
+    parts: dict[str, int] = {}
+    for key, bw in GPU_BANDWIDTH.items():
+        for part in _normalize_gpu_name(key).split():
+            if not any(ch.isdigit() for ch in part) or part.endswith("gb"):
+                continue
+            parts[part] = min(bw, parts.get(part, bw))
+    return parts
+
+
+_GPU_PARTS_MAP: dict[str, int] = _build_parts_map()
 
 
 def find_gpu_bandwidth(gpu_name: str) -> int | None:
     """Find the memory bandwidth in GB/s for a GPU by name.
 
-    Uses pre-built normalized lookup for O(1) matching.
+    Tries whole-token matches of the known names, longest first, then falls back
+    to a model-number token such as ``4090`` or ``a100``.
     Returns ``None`` if no match is found.
     """
     if not gpu_name:
         return None
 
-    lower = gpu_name.lower()
+    normalized = _normalize_gpu_name(gpu_name)
 
-    # Direct substring match via pre-sorted longest-first keys
-    for norm_key, bw in _GPU_BANDWIDTH_NORMALIZED:
-        if norm_key in lower:
+    for pattern, bw in _GPU_BANDWIDTH_NORMALIZED:
+        if pattern.search(normalized):
             return bw
 
-    # Part-based match via pre-computed map
-    for part, bw in _GPU_PARTS_MAP.items():
-        if part in lower:
-            return bw
+    for token in normalized.split():
+        if token in _GPU_PARTS_MAP:
+            return _GPU_PARTS_MAP[token]
 
     return None
 
