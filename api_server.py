@@ -4,12 +4,14 @@ Provides a machine-readable HTTP API on port 8787 for programmatic access
 to model search, scoring, and hardware analysis.
 
 Usage:
-    python -m api_server          # Start on localhost:8787
-    python -m api_server --port 9000  # Custom port
+    python -m api_server                    # Start on 127.0.0.1:8787
+    python -m api_server --port 9000        # Custom port
+    python -m api_server --host 127.0.0.1   # Explicit bind address
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import socketserver
@@ -17,7 +19,7 @@ import sys
 import threading
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 from loguru import logger
 
@@ -167,6 +169,8 @@ class ModelAPIHandler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(body)
 
@@ -192,10 +196,16 @@ class ModelAPIHandler(BaseHTTPRequestHandler):
             elif path == "/api/v1/models/top":
                 self._handle_models_top(params)
             elif path.startswith("/api/v1/models/") and path.endswith("/plan"):
-                model_name = path.split("/api/v1/models/")[1].replace("/plan", "")
+                model_name = unquote(path.removeprefix("/api/v1/models/").removesuffix("/plan"))
+                if not model_name:
+                    self._error("Model name is required.", 400)
+                    return
                 self._handle_plan(model_name, params)
             elif path.startswith("/api/v1/scores/"):
-                model_name = path.split("/api/v1/scores/")[1]
+                model_name = unquote(path.removeprefix("/api/v1/scores/"))
+                if not model_name:
+                    self._error("Model name is required.", 400)
+                    return
                 self._handle_scores(model_name)
             elif path == "/api/v1/providers":
                 self._handle_providers()
@@ -505,16 +515,33 @@ def run_smoke_check() -> int:
     return 0
 
 
+def _port(value: str) -> int:
+    port = int(value)
+    if not 1 <= port <= 65535:
+        raise argparse.ArgumentTypeError("port must be between 1 and 65535")
+    return port
+
+
+def build_arg_parser() -> argparse.ArgumentParser:
+    """Return the command-line parser for the REST server."""
+    parser = argparse.ArgumentParser(
+        prog="python -m api_server",
+        description="Run the AI Model Explorer REST API.",
+    )
+    parser.add_argument("--host", default=DEFAULT_HOST, help=f"Bind address (default: {DEFAULT_HOST})")
+    parser.add_argument(
+        "--port", type=_port, default=DEFAULT_PORT, help=f"TCP port (default: {DEFAULT_PORT})"
+    )
+    return parser
+
+
 def main(argv: list[str] | None = None) -> int:
     """Run API smoke mode or start the configured REST server."""
-    args = list(sys.argv[1:] if argv is None else argv)
+    args = build_arg_parser().parse_args(sys.argv[1:] if argv is None else argv)
     if smoke_mode_enabled():
         return run_smoke_check()
 
-    port = DEFAULT_PORT
-    if len(args) > 1 and args[0] == "--port":
-        port = int(args[1])
-    run_server(port=port)
+    run_server(host=args.host, port=args.port)
     return 0
 
 

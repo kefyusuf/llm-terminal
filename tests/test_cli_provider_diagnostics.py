@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 import cli as cli_module
 import providers.ollama_provider as ollama_provider
 
@@ -109,8 +111,10 @@ def test_fit_preserves_ollama_then_hf_warning_order(monkeypatch, capsys):
         lambda *_args, **_kwargs: ([], ["Hugging Face rate-limited"]),
     )
 
-    cli_module.fit.callback(False, 5)
+    with pytest.raises(SystemExit) as exc_info:
+        cli_module.fit.callback(False, 5)
 
+    assert exc_info.value.code == 1
     captured = capsys.readouterr()
     assert captured.err.splitlines() == [
         "Warning: Ollama unavailable",
