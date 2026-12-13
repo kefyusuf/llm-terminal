@@ -5,6 +5,7 @@ from importlib.metadata import version as package_version
 
 import click
 from rich.console import Console
+from rich.markup import escape
 from rich.table import Table
 from rich.text import Text
 
@@ -550,21 +551,18 @@ def cache_stats():
     """Show cache statistics."""
     import sqlite3
 
-    conn = sqlite3.connect(str(config.settings.cache_db_path))
-    cursor = conn.cursor()
-
-    cursor.execute("SELECT source, COUNT(*) FROM model_cache GROUP BY source")
-    counts = cursor.fetchall()
+    try:
+        counts, hw_count = cache_db.get_cache_stats()
+    except (sqlite3.Error, OSError) as exc:
+        console.print(f"[red]Could not read the cache database:[/red] {escape(str(exc))}")
+        raise SystemExit(1) from exc
 
     console.print("\n[bold]Cache Statistics:[/bold]")
+    if not counts:
+        console.print("  model cache: empty")
     for source, count in counts:
-        console.print(f"  {source}: {count} entries")
-
-    cursor.execute("SELECT COUNT(*) FROM hardware_snapshot")
-    hw_count = cursor.fetchone()[0]
+        console.print(f"  {escape(source)}: {count} entries")
     console.print(f"  hardware snapshots: {hw_count}")
-
-    conn.close()
     console.print()
 
 
