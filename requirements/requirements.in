@@ -13,4 +13,4 @@ loguru>=0.7,<1.0
 pyperclip>=1.8,<2.0
 platformdirs>=4.0,<5.0
 urllib3>=2.0,<3.0
-filelock>=3.12,<4.0
+filelock>=4.3,<5.0

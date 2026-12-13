@@ -162,6 +162,8 @@ def compile_lock(source_file: Path, output_file: Path, cwd: Path) -> None:
             "piptools",
             "compile",
             "--strip-extras",
+            "--generate-hashes",
+            "--allow-unsafe",
             f"--output-file={output_file.relative_to(cwd).as_posix()}",
             source_file.relative_to(cwd).as_posix(),
         ],

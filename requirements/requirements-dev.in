@@ -3,7 +3,7 @@
 -r requirements.in
 
 # Testing
-pytest>=8.3,<9.0
+pytest>=9.0.3,<10.0
 pytest-cov>=5.0,<7.0
 
 # Linting & formatting
@@ -13,5 +13,5 @@ ruff>=0.4,<1.0
 mypy>=1.10,<2.0
 types-requests>=2.32.0
 
-# Lock management
-pip-tools>=7.4,<8.0
+# Lock management (7.7+ works with current pip releases)
+pip-tools>=7.7,<8.0
