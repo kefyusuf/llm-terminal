@@ -413,6 +413,22 @@ def search_hf_models(
     return _return(has_more_pages)
 
 
+def _apply_exact_size(model, size_gb, specs):
+    """Record an exact file size and the fit and mode that follow from it."""
+    fit_str, mode_str, _ = calculate_fit(size_gb, specs)
+    model["size"] = f"{size_gb:.1f} GB"
+    model["_size_gb"] = size_gb
+    model["fit"] = fit_str
+    model["mode"] = mode_str
+    model["size_source"] = "exact"
+
+
+def _rescore(model, specs):
+    """Recompute the 4-dimension scores after size, fit or quant changed."""
+    if specs:
+        enrich_result_with_scores(model, specs)
+
+
 def enrich_hf_model_details(model, specs, model_info_cache):
     """
     Enrich a Hugging Face model result with exact GGUF file details.
@@ -448,17 +464,14 @@ def enrich_hf_model_details(model, specs, model_info_cache):
         model["artifact_metadata"] = cached.get("artifact_metadata")
         size = cached.get("size_gb")
         if size is not None:
-            fit_str, mode_str, _ = calculate_fit(size, specs)
-            model["size"] = f"{size:.1f} GB"
-            model["fit"] = fit_str
-            model["mode"] = mode_str
-            model["size_source"] = "exact"
+            _apply_exact_size(model, size, specs)
         if cached.get("target_file"):
             target = cached.get("target_file")
             if target:
                 quant = quant_from_gguf_filename(target)
                 model["quant"] = quant
                 model["target_file"] = target
+        _rescore(model, specs)
         model["metadata_fetch_status"] = "cached"
         return model
 
@@ -487,15 +500,12 @@ def enrich_hf_model_details(model, specs, model_info_cache):
         size = None
         if metadata and metadata.size:
             size = metadata.size / (1024**3)
-            fit_str, mode_str, _ = calculate_fit(size, specs)
-            model["size"] = f"{size:.1f} GB"
-            model["fit"] = fit_str
-            model["mode"] = mode_str
-            model["size_source"] = "exact"
+            _apply_exact_size(model, size, specs)
 
         quant = quant_from_gguf_filename(target)
         model["quant"] = quant
         model["target_file"] = target
+        _rescore(model, specs)
 
         cache_db.set_model_cache(
             "huggingface",
