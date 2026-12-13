@@ -12,6 +12,7 @@ data/*.db
 .env
 .opencode/
 PAGINATION_*.md
+# Windows: `> nul` in a POSIX shell (Git Bash, MSYS) creates a real file named nul.
 nul
 models/*.gguf
 models/.cache/

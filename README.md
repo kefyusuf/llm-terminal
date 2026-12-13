@@ -165,7 +165,7 @@ Use a supported Python 3.10-3.14 interpreter for bootstrap. On Windows that can 
 
 `scripts/dev.py verify` runs the required local checks: pytest, import smoke and Ruff.
 
-`scripts/dev.py coverage` runs the deterministic pytest-cov lane and enforces the threshold configured in `pyproject.toml`. The latest local result (2026-10-20, Windows/Python 3.12, after the in-process download manager and TUI controller refactors) is **83.99% total coverage** (`5876` statements, `941` missed), with a **60%** merge floor. The previous Ubuntu/Python 3.12 record of 67.44% still included the retired download service. The staged 50% → 55% → 60% coverage ratchet is complete; future increases should remain evidence-driven and must not rely on production-code exclusions.
+`scripts/dev.py coverage` runs the deterministic pytest-cov lane and enforces the threshold configured in `pyproject.toml`. The latest local result (2026-10-20, Windows/Python 3.12, after the in-process download manager and TUI controller refactors) is **83.99% total coverage** (`5876` statements, `941` missed), with a merge floor set in `pyproject.toml` (now **80% branch coverage**, raised from 60%). The previous Ubuntu/Python 3.12 record of 67.44% still included the retired download service. The staged 50% → 55% → 60% coverage ratchet is complete; future increases should remain evidence-driven and must not rely on production-code exclusions.
 
 `scripts/dev.py smoke` runs bounded/offline-safe smoke checks for the CLI, REST API, TUI startup path and download manager lifecycle.
 
@@ -286,6 +286,9 @@ llm-terminal/
   docs/                     # Maintained project/process documentation
   .planning/                # Active roadmap and current codebase baseline
 ```
+
+See the [documentation index](docs/README.md) for every guide, and
+[CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow.
 
 ## Scoring System
 
