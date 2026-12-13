@@ -176,6 +176,23 @@ def cleanup_old_entries(
         logger.warning("Failed to clean up old cache entries: {}", exc)
 
 
+def get_cache_stats() -> tuple[list[tuple[str, int]], int]:
+    """Return per-source model cache counts and the hardware snapshot count.
+
+    Creates the cache directory and tables first, so a fresh install reports
+    an empty cache instead of failing to open a missing database file.
+    """
+    init_db()
+    counts = [
+        (row["source"], int(row["count"]))
+        for row in _execute(
+            "SELECT source, COUNT(*) AS count FROM model_cache GROUP BY source ORDER BY source"
+        ).fetchall()
+    ]
+    hardware_count = int(_execute("SELECT COUNT(*) FROM hardware_snapshot").fetchone()[0])
+    return counts, hardware_count
+
+
 def get_hardware_snapshot() -> dict | None:
     try:
         row = _execute(
