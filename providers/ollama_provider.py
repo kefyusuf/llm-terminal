@@ -121,13 +121,6 @@ def _metadata_batch(model_names):
             session.close()
 
 
-def _init_ollama_cache():
-    cache_db.init_db()
-
-
-_init_ollama_cache()
-
-
 def get_installed_ollama_models():
     """Return a list of locally installed Ollama model name prefixes (lowercase).
 

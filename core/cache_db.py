@@ -35,8 +35,10 @@ def _get_conn() -> sqlite3.Connection:
                 if _conn is not None:
                     _conn.close()
                 Path(get_cache_db_path()).parent.mkdir(parents=True, exist_ok=True)
-                _conn = sqlite3.connect(current_path, check_same_thread=False)
-                _conn.row_factory = sqlite3.Row
+                conn = sqlite3.connect(current_path, check_same_thread=False)
+                conn.row_factory = sqlite3.Row
+                _create_schema(conn)
+                _conn = conn
                 _conn_path = current_path
     return _conn
 
@@ -75,31 +77,39 @@ def _execute(sql: str, params=()):
             return cur
 
 
+def _create_schema(conn: sqlite3.Connection) -> None:
+    """Create the cache tables on a freshly opened connection if they are missing."""
+    conn.execute(
+        """
+            CREATE TABLE IF NOT EXISTS model_cache (
+                source TEXT NOT NULL,
+                model_id TEXT NOT NULL,
+                metadata_json TEXT NOT NULL,
+                cached_at REAL NOT NULL,
+                PRIMARY KEY (source, model_id)
+            )
+            """
+    )
+    conn.execute(
+        """
+            CREATE TABLE IF NOT EXISTS hardware_snapshot (
+                id INTEGER PRIMARY KEY CHECK (id = 1),
+                specs_json TEXT NOT NULL,
+                cached_at REAL NOT NULL
+            )
+            """
+    )
+    conn.commit()
+
+
 def init_db():
-    """Create cache tables once while serializing schema work with normal queries."""
+    """Create cache tables once while serializing schema work with normal queries.
+
+    The schema is also created lazily whenever a connection is opened, so callers
+    no longer need to run this at import time.
+    """
     with _init_lock, _db_lock:
-        conn = _get_conn()
-        conn.execute(
-            """
-                CREATE TABLE IF NOT EXISTS model_cache (
-                    source TEXT NOT NULL,
-                    model_id TEXT NOT NULL,
-                    metadata_json TEXT NOT NULL,
-                    cached_at REAL NOT NULL,
-                    PRIMARY KEY (source, model_id)
-                )
-                """
-        )
-        conn.execute(
-            """
-                CREATE TABLE IF NOT EXISTS hardware_snapshot (
-                    id INTEGER PRIMARY KEY CHECK (id = 1),
-                    specs_json TEXT NOT NULL,
-                    cached_at REAL NOT NULL
-                )
-                """
-        )
-        conn.commit()
+        _create_schema(_get_conn())
 
 
 def get_model_cache(source: str, model_id: str) -> dict | None:
