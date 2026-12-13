@@ -94,7 +94,7 @@ class ModelDetailModal(ModalScreen):
         self.query_one("#model-download-progress", DownloadProgressPanel).show_entry(entry)
         active = entry is not None and is_active_state(entry.get("state"))
         if active and not manager._download_poll_running:
-            self.app.request_download_poll(force=True)
+            self.app.request_download_poll(force=True)  # type: ignore[attr-defined]
         buttons = self.query("#cancel-download-btn")
         if buttons and entry:
             button = buttons.first(Button)
@@ -142,7 +142,7 @@ class ModelDetailModal(ModalScreen):
                     "insufficient_disk": "Insufficient disk space for this download.",
                     "disk_unavailable": "Cannot check free disk space. Check the destination folder and retry.",
                     "unsafe_destination": "Download destination is unsafe or unavailable. Check the destination folder.",
-                }.get(plan.get("status"), "Download plan unavailable. Close this window and retry.")
+                }.get(str(plan.get("status")), "Download plan unavailable. Close this window and retry.")
                 if plan.get("status") == "insufficient_disk":
                     required, free = plan.get("required_bytes"), plan.get("free_bytes")
                     if isinstance(required, int) and isinstance(free, int):

@@ -58,9 +58,12 @@ select = [
     "C4",  # flake8-comprehensions
     "SIM", # flake8-simplify
     "RUF", # Ruff-specific rules
+    "S",   # flake8-bandit (security)
 ]
 ignore = [
     "E501",  # line too long (handled by formatter)
+    "S603",  # subprocess calls use fixed argument lists, never shell=True
+    "S607",  # tools such as ollama, sysctl and nvidia-smi are resolved from PATH on purpose
 ]
 
 [tool.ruff.lint.isort]
@@ -68,6 +71,8 @@ known-first-party = ["app", "core", "downloads", "providers",
                      "results", "scripts", "search"]
 
 [tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S104", "S105", "S106", "S108", "S310"]
+"scripts/**" = ["S102", "S310"]
 "tui_app.py" = ["I001", "RUF012", "SIM105", "SIM117", "RUF010"]
 "tests/test_search_orchestrator.py" = ["SIM108"]
 "providers/__init__.py" = ["I001"]

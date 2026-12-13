@@ -92,7 +92,7 @@ def is_allowed_host_header(value: str | None, server_port: int, bound_host: str)
         return False
     hostname, port = parts
     allowed = set(LOOPBACK_HOSTNAMES)
-    if bound_host and bound_host not in {"0.0.0.0", "::"}:
+    if bound_host and bound_host not in {"0.0.0.0", "::"}:  # noqa: S104 - comparison, not a bind
         allowed.add(bound_host.lower())
     if hostname not in allowed:
         return False
@@ -158,7 +158,7 @@ def smoke_mode_enabled() -> bool:
 class ModelAPIHandler(BaseHTTPRequestHandler):
     """HTTP request handler for the model API."""
 
-    monitor: HardwareMonitor = None  # type: ignore[assignment]
+    monitor: HardwareMonitor | _SmokeHardwareMonitor = None  # type: ignore[assignment]
 
     def log_message(self, format, *args):
         """Suppress default request logging to stderr."""
@@ -445,6 +445,8 @@ class _SmokeHardwareMonitor:
 class _LocalThreadingHTTPServer(ThreadingHTTPServer):
     """HTTP server that binds locally without reverse/FQDN resolution."""
 
+    provider_discovery: ProviderDiscovery
+
     def server_bind(self) -> None:
         """Bind the listening socket without the stdlib HTTPServer FQDN lookup."""
         socketserver.TCPServer.server_bind(self)
@@ -457,7 +459,7 @@ def create_server(
     host: str = DEFAULT_HOST,
     port: int = DEFAULT_PORT,
     *,
-    monitor: HardwareMonitor | None = None,
+    monitor: HardwareMonitor | _SmokeHardwareMonitor | None = None,
 ) -> ThreadingHTTPServer:
     """Create and configure the API server with an injectable hardware monitor."""
     ModelAPIHandler.monitor = monitor if monitor is not None else HardwareMonitor()
@@ -483,7 +485,7 @@ def start_server_background(
     host: str = DEFAULT_HOST,
     port: int = DEFAULT_PORT,
     *,
-    monitor: HardwareMonitor | None = None,
+    monitor: HardwareMonitor | _SmokeHardwareMonitor | None = None,
 ) -> tuple[ThreadingHTTPServer, threading.Thread]:
     """Start the API server in a background thread with autonomous request threads.
 
