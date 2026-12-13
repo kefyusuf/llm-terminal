@@ -281,6 +281,9 @@ def test_migrate_legacy_hf_commands_rewrites_old_format(tmp_path):
 
     cmd = store.get_command(target_id)
     assert cmd == ["hf_api_download", "test/legacy"]
+    job = store.get_job_by_target(target_id)
+    assert job["status"] == "failed"
+    assert "no longer supported" in job["detail"]
 
 
 def test_migrate_legacy_hf_commands_leaves_already_migrated_alone(tmp_path):
@@ -343,3 +346,70 @@ def test_get_command_returns_empty_for_missing_job(tmp_path):
 def test_get_job_by_target_returns_none_for_missing(tmp_path):
     store = _make_store(tmp_path)
     assert store.get_job_by_target("nonexistent") is None
+
+
+def _insert_legacy_job(store, target_id, command, status="queued"):
+    with store.lock, store._connect() as conn:
+        conn.execute(
+            "INSERT INTO jobs (target_id, source, publisher, name, command_json, status, detail, progress, created_at, updated_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                target_id,
+                "Hugging Face",
+                "test",
+                "legacy",
+                json.dumps(command),
+                status,
+                "Done" if status == "completed" else "Queued",
+                "",
+                1.0,
+                1.0,
+            ),
+        )
+
+
+def test_migrate_legacy_hf_commands_keeps_single_file_target(tmp_path):
+    store = _make_store(tmp_path)
+    target_id = "hugging face:test/with-file"
+    _insert_legacy_job(
+        store,
+        target_id,
+        ["huggingface_hub.commands.huggingface_cli", "download", "test/repo", "model.Q4_K_M.gguf"],
+    )
+
+    store.migrate_legacy_hf_commands()
+
+    assert store.get_command(target_id) == ["hf_api_download", "test/repo", "model.Q4_K_M.gguf"]
+    assert store.get_job_by_target(target_id)["status"] == "queued"
+
+
+def test_migrate_legacy_hf_commands_ignores_flags_after_repo(tmp_path):
+    store = _make_store(tmp_path)
+    target_id = "hugging face:test/flags"
+    _insert_legacy_job(
+        store,
+        target_id,
+        ["huggingface_hub.commands.huggingface_cli", "download", "test/repo", "--local-dir", "x"],
+    )
+
+    store.migrate_legacy_hf_commands()
+
+    assert store.get_command(target_id) == ["hf_api_download", "test/repo"]
+    assert store.get_job_by_target(target_id)["status"] == "failed"
+
+
+def test_migrate_legacy_hf_commands_leaves_completed_jobs_completed(tmp_path):
+    store = _make_store(tmp_path)
+    target_id = "hugging face:test/done"
+    _insert_legacy_job(
+        store,
+        target_id,
+        ["huggingface_hub.commands.huggingface_cli", "download", "test/repo"],
+        status="completed",
+    )
+
+    store.migrate_legacy_hf_commands()
+
+    job = store.get_job_by_target(target_id)
+    assert job["status"] == "completed"
+    assert job["detail"] == "Done"
