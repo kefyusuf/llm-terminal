@@ -44,12 +44,57 @@ DEFAULT_PORT = 8787
 REST_MODEL_PROVIDER_SLUGS = ("ollama", "huggingface")
 VALID_MODEL_PROVIDERS = {"all", *REST_MODEL_PROVIDER_SLUGS}
 MAX_MODEL_LIMIT = 100
+LOOPBACK_HOSTNAMES = frozenset({"127.0.0.1", "localhost", "::1"})
 PROVIDER_API_BASES = {
     "huggingface": "https://huggingface.co",
     "lmstudio": "http://localhost:1234",
     "docker": "http://localhost:12434",
     "mlx": "local",
 }
+
+
+def _split_host_header(value: str) -> tuple[str, int | None] | None:
+    """Split a Host header into ``(hostname, port)``; ``None`` when malformed."""
+    value = value.strip().lower()
+    if not value:
+        return None
+    if value.startswith("["):
+        end = value.find("]")
+        if end == -1:
+            return None
+        hostname, rest = value[1:end], value[end + 1 :]
+        if rest and not rest.startswith(":"):
+            return None
+        port_text = rest[1:] if rest else ""
+    else:
+        hostname, sep, port_text = value.partition(":")
+        if sep and not port_text:
+            return None
+    if port_text:
+        if not port_text.isdigit():
+            return None
+        return hostname, int(port_text)
+    return hostname, None
+
+
+def is_allowed_host_header(value: str | None, server_port: int, bound_host: str) -> bool:
+    """Return ``True`` only for Host headers that name this local server.
+
+    Rejecting other names blocks DNS-rebinding pages, whose requests carry the
+    attacker's hostname even though they reach the loopback socket.
+    """
+    if value is None:
+        return False
+    parts = _split_host_header(value)
+    if parts is None:
+        return False
+    hostname, port = parts
+    allowed = set(LOOPBACK_HOSTNAMES)
+    if bound_host and bound_host not in {"0.0.0.0", "::"}:
+        allowed.add(bound_host.lower())
+    if hostname not in allowed:
+        return False
+    return port is None or port == server_port
 
 
 def get_provider_api_bases() -> dict[str, str]:
@@ -129,6 +174,10 @@ class ModelAPIHandler(BaseHTTPRequestHandler):
         self._json_response({"error": message}, status=status)
 
     def do_GET(self):
+        bound_host, server_port = self.server.server_address[:2]
+        if not is_allowed_host_header(self.headers.get("Host"), int(server_port), str(bound_host)):
+            self._error("Host header does not name this local server.", 421)
+            return
         parsed = urlparse(self.path)
         path = parsed.path.rstrip("/")
         params = parse_qs(parsed.query)
