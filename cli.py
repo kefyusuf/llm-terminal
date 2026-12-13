@@ -1,4 +1,5 @@
 import json
+import sys
 from contextlib import nullcontext
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as package_version
@@ -15,6 +16,8 @@ from core.hardware import HardwareMonitor, check_ollama_running
 from providers.capabilities import get_all_provider_capabilities
 
 console = Console()
+# Spinners go to stderr so stdout stays clean for pipes and --json output.
+status_console = Console(stderr=True)
 
 
 _CLI_SEARCH_PROVIDER_ORDER = ("ollama", "huggingface")
@@ -58,6 +61,16 @@ def _emit_json(payload):
     click.echo(value)
 
 
+def _exit_if_all_providers_failed(outcomes) -> None:
+    """Exit with status 1 when every queried provider failed without results.
+
+    ``outcomes`` holds one ``(results, errors)`` pair per provider queried.
+    Partial failures keep exit status 0 so callers can still use the results.
+    """
+    if outcomes and all(not results and errors for results, errors in outcomes):
+        sys.exit(1)
+
+
 def get_version() -> str:
     """Return the installed AI Model Explorer package version."""
     try:
@@ -66,7 +79,8 @@ def get_version() -> str:
         return "0.0.0+local"
 
 
-@click.group()
+@click.group(context_settings={"help_option_names": ["-h", "--help"]})
+@click.version_option(get_version(), "-V", "--version", prog_name="ai-model-explorer")
 def cli():
     """AI Model Explorer - Terminal UI for discovering local LLM models."""
     pass
@@ -124,7 +138,7 @@ def system_info():
     type=click.Choice(get_cli_search_provider_choices()),
     default="all",
 )
-@click.option("--limit", "-n", default=10, help="Max results")
+@click.option("--limit", "-n", type=click.IntRange(min=1), default=10, help="Max results")
 @click.option(
     "--sort",
     "-s",
@@ -140,8 +154,9 @@ def search(query, provider, limit, sort, json_output=False):
     specs = monitor.get_specs()
     results = []
     errors: list[str] = []
+    outcomes = []
 
-    with nullcontext() if json_output else console.status(f"Searching for '{query}'..."):
+    with nullcontext() if json_output else status_console.status(f"Searching for '{query}'..."):
         if provider in ("all", "ollama"):
             local = get_installed_ollama_models()
             ollama_results, ollama_errors, _ = search_ollama_models(
@@ -149,11 +164,13 @@ def search(query, provider, limit, sort, json_output=False):
             )
             results.extend(ollama_results)
             errors.extend(ollama_errors)
+            outcomes.append((ollama_results, ollama_errors))
 
         if provider in ("all", "huggingface"):
             hf_results, hf_errors = _search_hf_models(query, specs, {}, limit=limit)
             results.extend(hf_results)
             errors.extend(hf_errors)
+            outcomes.append((hf_results, hf_errors))
 
     _emit_provider_errors(errors)
 
@@ -172,6 +189,7 @@ def search(query, provider, limit, sort, json_output=False):
         _emit_json({"schema_version": 1, "kind": "search", "query": query,
                     "provider": provider, "limit": limit, "sort": sort,
                     "models": [export_model(model) for model in results[:limit]], "errors": errors})
+        _exit_if_all_providers_failed(outcomes)
         return
 
     table = Table(title=f"Search: {query}")
@@ -204,11 +222,12 @@ def search(query, provider, limit, sort, json_output=False):
 
     console.print(table)
     console.print(f"\n{len(results)} results found\n")
+    _exit_if_all_providers_failed(outcomes)
 
 
 @cli.command()
 @click.option("--perfect", is_flag=True, help="Show only perfect-fit models")
-@click.option("--limit", "-n", default=5, help="Max results")
+@click.option("--limit", "-n", type=click.IntRange(min=1), default=5, help="Max results")
 def fit(perfect, limit):
     """Find models that fit your hardware."""
     from providers.ollama_provider import get_installed_ollama_models, search_ollama_models
@@ -218,7 +237,7 @@ def fit(perfect, limit):
     results = []
     errors: list[str] = []
 
-    with console.status("Scanning models for hardware fit..."):
+    with status_console.status("Scanning models for hardware fit..."):
         local = get_installed_ollama_models()
         ollama_results, ollama_errors, _ = search_ollama_models(
             "*", specs, local, page_size=50
@@ -229,6 +248,7 @@ def fit(perfect, limit):
         hf_results, hf_errors = _search_hf_models("*", specs, {}, limit=50)
         results.extend(hf_results)
         errors.extend(hf_errors)
+    outcomes = [(ollama_results, ollama_errors), (hf_results, hf_errors)]
 
     _emit_provider_errors(errors)
     results.sort(key=lambda r: r.get("score_composite", 0), reverse=True)
@@ -256,10 +276,11 @@ def fit(perfect, limit):
 
     console.print(table)
     console.print(f"\nShowing top {min(limit, len(results))} of {len(results)} results\n")
+    _exit_if_all_providers_failed(outcomes)
 
 
 @cli.command()
-@click.option("--limit", "-n", default=5, help="Max recommendations")
+@click.option("--limit", "-n", type=click.IntRange(min=1), default=5, help="Max recommendations")
 @click.option(
     "--use-case",
     "-u",
@@ -276,7 +297,7 @@ def recommend(limit, use_case, output_json):
     results = []
     errors: list[str] = []
 
-    with console.status(f"Finding best {use_case} models..."):
+    with nullcontext() if output_json else status_console.status(f"Finding best {use_case} models..."):
         local = get_installed_ollama_models()
         ollama_results, ollama_errors, _ = search_ollama_models(
             "*", specs, local, page_size=50
@@ -287,6 +308,7 @@ def recommend(limit, use_case, output_json):
         hf_results, hf_errors = _search_hf_models("*", specs, {}, limit=50)
         results.extend(hf_results)
         errors.extend(hf_errors)
+    outcomes = [(ollama_results, ollama_errors), (hf_results, hf_errors)]
 
     _emit_provider_errors(errors)
     results = [r for r in results if r.get("use_case_key") == use_case or use_case == "general"]
@@ -294,8 +316,6 @@ def recommend(limit, use_case, output_json):
     results.sort(key=lambda r: r.get("score_composite", 0), reverse=True)
 
     if output_json:
-        import json as json_mod
-
         data = []
         for r in results[:limit]:
             data.append(
@@ -313,7 +333,7 @@ def recommend(limit, use_case, output_json):
                     "artifact_metadata": r.get("artifact_metadata"),
                 }
             )
-        click.echo(json_mod.dumps(data, indent=2))
+        _emit_json(data)
     else:
         table = Table(title=f"Top {use_case.title()} Recommendations (heuristic estimates)")
         table.add_column("#", style="dim")
@@ -338,7 +358,8 @@ def recommend(limit, use_case, output_json):
             )
 
         console.print(table)
-    console.print()
+        console.print()
+    _exit_if_all_providers_failed(outcomes)
 
 
 @cli.command()
