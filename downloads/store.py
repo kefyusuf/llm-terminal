@@ -14,6 +14,10 @@ from core.artifacts import bound_artifact_metadata
 from .download_manager import build_download_command, download_target_id
 from .preflight import plan_hf_download
 
+_LEGACY_REPO_DOWNLOAD_DETAIL = (
+    "Legacy whole-repository download is no longer supported; choose a file and submit again"
+)
+
 
 class DownloadStore:
     """SQLite-backed repository for download jobs.
@@ -129,17 +133,43 @@ class DownloadStore:
                 if "huggingface_hub.commands.huggingface_cli" not in command:
                     continue
                 repo_id = None
+                filename = None
                 if "download" in command:
-                    try:
-                        idx = command.index("download")
-                        repo_id = command[idx + 1]
-                    except (ValueError, IndexError):
-                        repo_id = None
+                    idx = command.index("download")
+                    args = command[idx + 1 :]
+                    if args and isinstance(args[0], str) and not args[0].startswith("-"):
+                        repo_id = args[0]
+                    if (
+                        len(args) > 1
+                        and isinstance(args[1], str)
+                        and args[1]
+                        and not args[1].startswith("-")
+                    ):
+                        filename = args[1]
                 if not repo_id:
                     continue
+                if filename:
+                    conn.execute(
+                        "UPDATE jobs SET command_json = ? WHERE id = ?",
+                        (json.dumps(["hf_api_download", repo_id, filename]), row_id),
+                    )
+                    continue
+                # Whole-repository downloads have no single-file equivalent, so the
+                # job can never run again. Keep the repo id for display but mark
+                # any unfinished job as failed instead of leaving it to error later.
                 conn.execute(
-                    "UPDATE jobs SET command_json = ? WHERE id = ?",
-                    (json.dumps(["hf_api_download", repo_id]), row_id),
+                    """
+                    UPDATE jobs
+                    SET command_json = ?,
+                        status = CASE WHEN status = 'completed' THEN status ELSE 'failed' END,
+                        detail = CASE WHEN status = 'completed' THEN detail ELSE ? END
+                    WHERE id = ?
+                    """,
+                    (
+                        json.dumps(["hf_api_download", repo_id]),
+                        _LEGACY_REPO_DOWNLOAD_DETAIL,
+                        row_id,
+                    ),
                 )
 
     def _row_to_dict(self, row):

@@ -21,11 +21,11 @@ def get_real_cpu_name():
         try:
             import winreg
 
-            key = winreg.OpenKey(
+            with winreg.OpenKey(
                 winreg.HKEY_LOCAL_MACHINE,
                 r"HARDWARE\DESCRIPTION\System\CentralProcessor\0",
-            )
-            cpu_name, _ = winreg.QueryValueEx(key, "ProcessorNameString")
+            ) as key:
+                cpu_name, _ = winreg.QueryValueEx(key, "ProcessorNameString")
             return cpu_name.strip()
         except OSError:
             return platform.processor()
@@ -40,7 +40,7 @@ def get_real_cpu_name():
     if os_name == "Darwin":
         try:
             return (
-                subprocess.check_output(["sysctl", "-n", "machdep.cpu.brand_string"])
+                subprocess.check_output(["sysctl", "-n", "machdep.cpu.brand_string"], timeout=2)
                 .strip()
                 .decode("utf-8")
             )
@@ -99,6 +99,14 @@ def get_backend_label(vendor: str | None) -> str:
     }.get(vendor or "", "cpu")
 
 
+def _nvml_shutdown_quietly(module):
+    """Release an NVML context that was initialised but could not be used."""
+    try:
+        module.nvmlShutdown()
+    except Exception:
+        logger.debug("NVML shutdown after failed probe raised", exc_info=True)
+
+
 class HardwareMonitor:
     """Snapshot local hardware capabilities relevant to LLM inference.
 
@@ -135,11 +143,15 @@ class HardwareMonitor:
             import nvidia_smi
 
             nvidia_smi.nvmlInit()
-            handle = nvidia_smi.nvmlDeviceGetHandleByIndex(0)
-            gpu_name = nvidia_smi.nvmlDeviceGetName(handle)
-            if isinstance(gpu_name, bytes):
-                gpu_name = gpu_name.decode("utf-8")
-            gpu_count = nvidia_smi.nvmlDeviceGetCount()
+            try:
+                handle = nvidia_smi.nvmlDeviceGetHandleByIndex(0)
+                gpu_name = nvidia_smi.nvmlDeviceGetName(handle)
+                if isinstance(gpu_name, bytes):
+                    gpu_name = gpu_name.decode("utf-8")
+                gpu_count = nvidia_smi.nvmlDeviceGetCount()
+            except Exception:
+                _nvml_shutdown_quietly(nvidia_smi)
+                raise
         except Exception:
             logger.debug("nvidia_smi NVML init failed (expected on CI/headless)")
         else:
@@ -153,11 +165,15 @@ class HardwareMonitor:
             import pynvml
 
             pynvml.nvmlInit()
-            handle = pynvml.nvmlDeviceGetHandleByIndex(0)
-            gpu_name = pynvml.nvmlDeviceGetName(handle)
-            if isinstance(gpu_name, bytes):
-                gpu_name = gpu_name.decode("utf-8")
-            gpu_count = pynvml.nvmlDeviceGetCount()
+            try:
+                handle = pynvml.nvmlDeviceGetHandleByIndex(0)
+                gpu_name = pynvml.nvmlDeviceGetName(handle)
+                if isinstance(gpu_name, bytes):
+                    gpu_name = gpu_name.decode("utf-8")
+                gpu_count = pynvml.nvmlDeviceGetCount()
+            except Exception:
+                _nvml_shutdown_quietly(pynvml)
+                raise
         except Exception:
             logger.debug("pynvml NVML init failed (expected on CI/headless)")
         else:

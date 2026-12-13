@@ -25,6 +25,8 @@ from providers.capabilities import get_provider_capabilities
 _HF_MAX_ATTEMPTS = 3
 _HF_BACKOFF_BASE_SECONDS = 0.5
 _HF_BACKOFF_MAX_SECONDS = 4.0
+# Longer server-requested waits are reported to the user instead of blocking search.
+_HF_RETRY_AFTER_MAX_SECONDS = 30.0
 
 
 class HuggingFaceProvider:
@@ -91,6 +93,29 @@ class HuggingFaceProvider:
 
     def enrich(self, model: dict, specs: dict) -> dict:
         return enrich_hf_model_details(model, specs, self.model_info_cache)
+
+
+_GGUF_QUANT_RE = re.compile(
+    r"(?<![A-Za-z0-9])(I?Q\d+(?:_[A-Za-z0-9]{1,3})*|BF16|FP16|F16|F32)(?=[._\-]|$)",
+    re.IGNORECASE,
+)
+
+
+def quant_from_gguf_filename(filename):
+    """Return the quantization label in a GGUF file name, or ``"GGUF"``.
+
+    Handles names with dots in the model name (``Llama-3.1-8B-Q4_K_M.gguf``),
+    dash separators, IQ quants and split files (``-00001-of-00002.gguf``).
+    """
+    stem = filename.rsplit("/", 1)[-1]
+    if stem.lower().endswith(".gguf"):
+        stem = stem[: -len(".gguf")]
+    matches = _GGUF_QUANT_RE.findall(stem)
+    if not matches:
+        return "GGUF"
+    quant = matches[-1].upper()
+    # Scoring knows half precision as FP16.
+    return "FP16" if quant == "F16" else quant
 
 
 def _repo_id_from_model(model):
@@ -192,7 +217,10 @@ def _list_hf_models_with_retry(api, **kwargs):
         except HfHubHTTPError as exc:
             if attempt >= _HF_MAX_ATTEMPTS or not _is_retryable_hf_http_error(exc):
                 raise
-            time.sleep(_hf_retry_delay_seconds(exc, attempt))
+            delay = _hf_retry_delay_seconds(exc, attempt)
+            if delay > _HF_RETRY_AFTER_MAX_SECONDS:
+                raise
+            time.sleep(delay)
         except RequestException as exc:
             if attempt >= _HF_MAX_ATTEMPTS:
                 raise
@@ -344,9 +372,7 @@ def search_hf_models(
             target = _select_preferred_gguf(siblings)
 
             if target:
-                quant = target.split(".")[-2] if len(target.split(".")) > 2 else "GGUF"
-                if "gguf" in quant.lower():
-                    quant = "GGUF"
+                quant = quant_from_gguf_filename(target)
 
             fit_str, mode_str, _ = calculate_fit(size, specs)
             result_dict = {
@@ -392,6 +418,22 @@ def search_hf_models(
     return _return(has_more_pages)
 
 
+def _apply_exact_size(model, size_gb, specs):
+    """Record an exact file size and the fit and mode that follow from it."""
+    fit_str, mode_str, _ = calculate_fit(size_gb, specs)
+    model["size"] = f"{size_gb:.1f} GB"
+    model["_size_gb"] = size_gb
+    model["fit"] = fit_str
+    model["mode"] = mode_str
+    model["size_source"] = "exact"
+
+
+def _rescore(model, specs):
+    """Recompute the 4-dimension scores after size, fit or quant changed."""
+    if specs:
+        enrich_result_with_scores(model, specs)
+
+
 def enrich_hf_model_details(model, specs, model_info_cache):
     """
     Enrich a Hugging Face model result with exact GGUF file details.
@@ -427,19 +469,14 @@ def enrich_hf_model_details(model, specs, model_info_cache):
         model["artifact_metadata"] = cached.get("artifact_metadata")
         size = cached.get("size_gb")
         if size is not None:
-            fit_str, mode_str, _ = calculate_fit(size, specs)
-            model["size"] = f"{size:.1f} GB"
-            model["fit"] = fit_str
-            model["mode"] = mode_str
-            model["size_source"] = "exact"
+            _apply_exact_size(model, size, specs)
         if cached.get("target_file"):
             target = cached.get("target_file")
             if target:
-                quant = target.split(".")[-2] if len(target.split(".")) > 2 else "GGUF"
-                if "gguf" in quant.lower():
-                    quant = "GGUF"
+                quant = quant_from_gguf_filename(target)
                 model["quant"] = quant
                 model["target_file"] = target
+        _rescore(model, specs)
         model["metadata_fetch_status"] = "cached"
         return model
 
@@ -468,17 +505,12 @@ def enrich_hf_model_details(model, specs, model_info_cache):
         size = None
         if metadata and metadata.size:
             size = metadata.size / (1024**3)
-            fit_str, mode_str, _ = calculate_fit(size, specs)
-            model["size"] = f"{size:.1f} GB"
-            model["fit"] = fit_str
-            model["mode"] = mode_str
-            model["size_source"] = "exact"
+            _apply_exact_size(model, size, specs)
 
-        quant = target.split(".")[-2] if len(target.split(".")) > 2 else "GGUF"
-        if "gguf" in quant.lower():
-            quant = "GGUF"
+        quant = quant_from_gguf_filename(target)
         model["quant"] = quant
         model["target_file"] = target
+        _rescore(model, specs)
 
         cache_db.set_model_cache(
             "huggingface",

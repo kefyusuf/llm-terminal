@@ -121,13 +121,6 @@ def _metadata_batch(model_names):
             session.close()
 
 
-def _init_ollama_cache():
-    cache_db.init_db()
-
-
-_init_ollama_cache()
-
-
 def get_installed_ollama_models():
     """Return a list of locally installed Ollama model name prefixes (lowercase).
 
@@ -138,13 +131,29 @@ def get_installed_ollama_models():
         with create_session(retry=False) as session:
             response = session.get(f"{config.settings.ollama_api_base}/api/tags", timeout=1)
             if response.status_code == 200:
-                return [
-                    model["name"].split(":")[0].lower()
-                    for model in response.json().get("models", [])
-                ]
+                return _installed_model_names(response.json())
     except (RequestException, ValueError):
         return []
     return []
+
+
+def _installed_model_names(payload):
+    """Extract lowercase model name prefixes from an ``/api/tags`` payload.
+
+    Entries that are not objects with a string ``name`` are skipped, so a
+    malformed or unexpected response yields fewer names instead of raising.
+    """
+    if not isinstance(payload, dict):
+        return []
+    models = payload.get("models")
+    if not isinstance(models, list):
+        return []
+    names = []
+    for model in models:
+        name = model.get("name") if isinstance(model, dict) else None
+        if isinstance(name, str) and name:
+            names.append(name.split(":")[0].lower())
+    return names
 
 
 def _retry_after_from_response(response):
@@ -405,6 +414,9 @@ def search_ollama_models(
             found_keys.add(unique_key)
 
             candidates.append((anchor, model_name))
+
+        # Only page_size results are returned, so fetch detail pages for those alone.
+        candidates = candidates[: max(page_size, 0)]
 
         with _metadata_batch([name for _, name in candidates]) as metadata_results:
             for (anchor, model_name), metadata in zip(candidates, metadata_results, strict=True):

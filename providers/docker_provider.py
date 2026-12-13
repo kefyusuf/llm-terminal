@@ -196,7 +196,9 @@ class DockerProvider(BaseProvider):
                 ],
             )
 
-        return SearchResult(results=results, errors=errors, has_more_pages=len(results) > limit)
+        # Docker Model Runner has no page-offset contract and the loop above stops
+        # at ``limit``, so there is never a next page to advertise.
+        return SearchResult(results=results, errors=errors, has_more_pages=False)
 
     def list_installed(self) -> list[str]:
         """List installed Docker models."""

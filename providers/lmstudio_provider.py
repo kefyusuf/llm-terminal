@@ -14,7 +14,15 @@ from requests.exceptions import RequestException, Timeout
 from core.errors import ProviderError
 from core.http_client import get_session
 from core.scoring import enrich_result_with_scores
-from core.utils import parse_retry_after_seconds
+from core.utils import (
+    calculate_fit,
+    determine_use_case,
+    determine_use_case_key,
+    estimate_model_size_gb,
+    extract_params,
+    infer_quant_from_name,
+    parse_retry_after_seconds,
+)
 from providers import BaseProvider
 from providers.base import SearchResult
 
@@ -70,6 +78,31 @@ class LMStudioProvider(BaseProvider):
                 }
             )
         return results
+
+    @staticmethod
+    def _add_estimates(result: dict[str, Any], specs: dict) -> dict[str, Any]:
+        """Fill size, fit, mode and other estimates from the model name.
+
+        LM Studio's ``/v1/models`` only returns ids, so without this every model
+        was scored as "No Fit" with 0 tok/s.
+        """
+        name = result["name"].split("/")[-1] or result["name"]
+        size_gb = estimate_model_size_gb(name)
+        fit_str, mode_str, _ = calculate_fit(size_gb, specs)
+        result.update(
+            {
+                "params": extract_params(name),
+                "quant": infer_quant_from_name(name, default="GGUF"),
+                "use_case": determine_use_case(name),
+                "use_case_key": determine_use_case_key(name),
+                "size": f"~{size_gb:.1f} GB",
+                "size_source": "estimated",
+                "_size_gb": size_gb,
+                "fit": fit_str,
+                "mode": mode_str,
+            }
+        )
+        return result
 
     def detect(self) -> bool:
         """Check if LM Studio's local API is reachable.
@@ -155,7 +188,7 @@ class LMStudioProvider(BaseProvider):
         enriched = []
         for r in results[:limit]:
             try:
-                enriched.append(enrich_result_with_scores(r, specs))
+                enriched.append(enrich_result_with_scores(self._add_estimates(r, specs), specs))
             except Exception:
                 enriched.append(r)
         return SearchResult(results=enriched, has_more_pages=len(results) > limit)
