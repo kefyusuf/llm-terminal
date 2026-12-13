@@ -123,17 +123,16 @@ def plan_hf_download(model, models_dir, *, reserved_bytes=0, allow_unknown_size=
     return plan
 
 
-def verify_hf_artifact(directory, filename, size=None, sha256=None, *, cancel_check=None):
-    """Require a real contained file and match all supplied byte/digest facts."""
-    if cancel_check is not None:
-        cancel_check()
-    validate_hf_target_file(filename)
-    root = Path(directory).resolve()
-    check_managed_directory(root)
-    path = root / filename
+class ArtifactDigestMismatch(ValueError):
+    """Downloaded bytes do not match the declared SHA-256 digest."""
+
+
+def verify_file_identity(path, size=None, sha256=None, *, cancel_check=None):
+    """Match one file's byte count and optional SHA-256 against declared facts."""
+    path = Path(path)
     try:
-        if not path.resolve().is_relative_to(root) or not path.is_file():
-            raise ValueError("downloaded artifact is missing or outside the destination")
+        if not path.is_file():
+            raise ValueError("downloaded artifact is missing")
         if size is not None and path.stat().st_size != size:
             raise ValueError("downloaded artifact byte count does not match metadata")
         if sha256:
@@ -146,6 +145,22 @@ def verify_hf_artifact(directory, filename, size=None, sha256=None, *, cancel_ch
             if cancel_check is not None:
                 cancel_check()
             if digest.hexdigest().lower() != sha256.lower():
-                raise ValueError("downloaded artifact SHA-256 does not match metadata")
+                raise ArtifactDigestMismatch("downloaded artifact SHA-256 does not match metadata")
     except OSError as exc:
         raise ValueError("downloaded artifact is unavailable") from exc
+
+
+def verify_hf_artifact(directory, filename, size=None, sha256=None, *, cancel_check=None):
+    """Require a real contained file and match all supplied byte/digest facts."""
+    if cancel_check is not None:
+        cancel_check()
+    validate_hf_target_file(filename)
+    root = Path(directory).resolve()
+    check_managed_directory(root)
+    path = root / filename
+    try:
+        if not path.resolve().is_relative_to(root) or not path.is_file():
+            raise ValueError("downloaded artifact is missing or outside the destination")
+    except OSError as exc:
+        raise ValueError("downloaded artifact is unavailable") from exc
+    verify_file_identity(path, size, sha256, cancel_check=cancel_check)
