@@ -56,7 +56,7 @@ class DownloadController:
 
     def _startup_worker(self) -> None:
         jobs = None
-        with suppress(_EXPECTED_STARTUP_ERRORS):
+        with suppress(*_EXPECTED_STARTUP_ERRORS):
             jobs = self.dl.backend.list_jobs(limit=self.dl.download_history_limit)
         self.app.call_from_thread(self.apply_startup, jobs)
 

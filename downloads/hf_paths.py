@@ -39,7 +39,7 @@ class HfDownloadPaths:
 
     def incomplete_path(self, etag: str) -> Path:
         """Return the partial-download path for one exact artifact identity."""
-        digest = hashlib.sha1(self.metadata_path.name.encode()).digest()
+        digest = hashlib.sha1(self.metadata_path.name.encode(), usedforsecurity=False).digest()
         name = f"{base64.urlsafe_b64encode(digest).decode()}.{etag}.incomplete"
         path = self.metadata_path.parent / name
         resolved = path.resolve()

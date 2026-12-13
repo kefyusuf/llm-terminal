@@ -162,6 +162,8 @@ def compile_lock(source_file: Path, output_file: Path, cwd: Path) -> None:
             "piptools",
             "compile",
             "--strip-extras",
+            "--generate-hashes",
+            "--allow-unsafe",
             f"--output-file={output_file.relative_to(cwd).as_posix()}",
             source_file.relative_to(cwd).as_posix(),
         ],
@@ -292,6 +294,9 @@ def coverage(*, fail_under: float | None = None) -> int:
         "pytest",
         "-q",
         "--cov=.",
+        # Passed on the command line (not only in pyproject) so subprocesses
+        # spawned by tests also record branch data and can be combined.
+        "--cov-branch",
         "--cov-report=term-missing",
     ]
     if fail_under is not None:

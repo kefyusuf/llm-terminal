@@ -176,10 +176,12 @@ def run_smoke_check():
             manager.create_job({"source": "Ollama", "name": "offline-smoke"})
             if not started.wait(5):
                 raise RuntimeError("smoke worker did not start")
-            assert manager.list_jobs()[0]["progress"] == "50%"
+            if manager.list_jobs()[0]["progress"] != "50%":
+                raise RuntimeError("smoke worker progress was not recorded")
         finally:
             manager.shutdown()
-        assert manager.list_jobs()[0]["status"] == "interrupted"
+        if manager.list_jobs()[0]["status"] != "interrupted":
+            raise RuntimeError("smoke job was not marked interrupted on shutdown")
     print("download-manager-smoke-ok")
     return 0
 

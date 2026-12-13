@@ -19,7 +19,7 @@ def run_smoke_check() -> int:
         app = AIModelViewer()
         async with app.run_test() as pilot:
             await pilot.pause(1.5)
-        return 0 if app.return_code in (None, 0) else app.return_code
+        return app.return_code or 0
 
     return asyncio.run(_run())
 

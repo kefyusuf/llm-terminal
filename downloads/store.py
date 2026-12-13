@@ -348,7 +348,7 @@ class DownloadStore:
                     detail = CASE WHEN status = 'queued' THEN 'Canceled'
                                   WHEN status = 'running' THEN 'Cancel requested' ELSE detail END,
                     progress = CASE WHEN status = 'queued' THEN '' ELSE progress END
-                    WHERE target_id = ?""" + status_guard,
+                    WHERE target_id = ?""" + status_guard,  # noqa: S608 - fixed guard literal
                 (now, target_id),
             )
             row = conn.execute("SELECT * FROM jobs WHERE target_id = ?", (target_id,)).fetchone()
@@ -374,7 +374,8 @@ class DownloadStore:
 
         with self.lock, self._connect() as conn:
             conn.execute(
-                f"UPDATE jobs SET {', '.join(fields)} WHERE target_id = ?",
+                # Column names come from the fixed list above; values are bound.
+                f"UPDATE jobs SET {', '.join(fields)} WHERE target_id = ?",  # noqa: S608
                 tuple(values),
             )
             row = conn.execute("SELECT * FROM jobs WHERE target_id = ?", (target_id,)).fetchone()

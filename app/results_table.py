@@ -306,7 +306,7 @@ class ResultsTableView:
                 if table.get_cell(key, "download") != markup:
                     table.update_cell(key, "download", markup)
             except Exception:
-                pass
+                logger.debug("Download cell for {} not in table, skipping", key)
 
     # -- selection --------------------------------------------------------
 

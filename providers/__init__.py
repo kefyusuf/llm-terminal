@@ -111,7 +111,7 @@ def _get_mlx_provider():
     return MLXProvider
 
 
-def get_all_provider_classes() -> list[type]:
+def get_all_provider_classes() -> list[type[BaseProvider]]:
     """Return importable provider classes while containing dependency failures.
 
     Provider modules are platform-safe at import time; runtime/platform
