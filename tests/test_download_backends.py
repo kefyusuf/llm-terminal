@@ -207,6 +207,29 @@ def test_hf_mismatched_digest_cannot_complete(tmp_path, monkeypatch):
         backends.download(job, command, threading.Event(), lambda *_: None)
 
 
+def test_hf_mismatched_digest_never_reaches_final_path(tmp_path, monkeypatch):
+    import hashlib
+
+    job, command = hf_setup(tmp_path, monkeypatch)
+    etag = hashlib.sha256(b"other").hexdigest()
+    monkeypatch.setattr(
+        backends,
+        "get_hf_file_metadata",
+        lambda *_, **__: SimpleNamespace(commit_hash="a" * 40, etag=etag, size=5),
+    )
+    monkeypatch.setattr(
+        backends, "create_session", lambda **_: Session(Response(chunks=[b"model"]))
+    )
+    paths = backends.hf_download_paths(
+        Path(job["download_plan"]["model_directory"]), "model.gguf"
+    )
+    with pytest.raises(backends.ArtifactDigestMismatch):
+        backends.download(job, command, threading.Event(), lambda *_: None)
+    assert not paths.file_path.exists()
+    # A corrupt partial cannot be resumed into a valid file, so it is removed.
+    assert not paths.incomplete_path(etag).exists()
+
+
 def test_hf_same_size_existing_file_needs_matching_identity(tmp_path, monkeypatch):
     job, command = hf_setup(tmp_path, monkeypatch)
     paths = backends.hf_download_paths(

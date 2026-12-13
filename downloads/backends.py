@@ -18,8 +18,10 @@ from downloads.download_manager import prepare_hf_destination
 from downloads.hf_paths import hf_download_paths
 from downloads.preflight import (
     DISK_SAFETY_MARGIN,
+    ArtifactDigestMismatch,
     check_managed_directory,
     plan_hf_download,
+    verify_file_identity,
     verify_hf_artifact,
 )
 
@@ -224,9 +226,20 @@ def _download_hf_file(paths, directory, command, remote, size, sha256, token, ca
     check_managed_directory(directory)
     if not partial.exists():
         partial.touch()
+    # Check the bytes while they are still a partial file, so a corrupt
+    # transfer never appears at the final model path.
+    try:
+        verify_file_identity(
+            partial, size, sha256, cancel_check=lambda: _check_cancel(cancel_event)
+        )
+    except ArtifactDigestMismatch:
+        # A wrong digest cannot be repaired by resuming; start clean next time.
+        partial.unlink(missing_ok=True)
+        raise
     partial.replace(paths.file_path)
+    # The digest was checked above; recheck containment and size only.
     verify_hf_artifact(
-        directory, command[2], size, sha256, cancel_check=lambda: _check_cancel(cancel_event)
+        directory, command[2], size, None, cancel_check=lambda: _check_cancel(cancel_event)
     )
     _check_cancel(cancel_event)
     # The SDK helper acquires this same file lock again; write its three-line
