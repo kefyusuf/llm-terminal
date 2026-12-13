@@ -2,6 +2,7 @@
 
 import hashlib
 import os
+import re
 import shlex
 import shutil
 import sys
@@ -24,9 +25,22 @@ def hf_download_command(model, *, powershell=None):
     if plan.get("model_directory"):
         args.extend(["--local-dir", plan["model_directory"]])
     args.extend(["--", command[1], command[2]])
+    if any(_CONTROL_CHARS.search(arg) for arg in args):
+        raise ValueError("download command contains control characters")
     if powershell is True or (powershell is None and os.name == "nt"):
-        return "& " + " ".join("'" + arg.replace("'", "''") + "'" for arg in args)
+        return "& " + " ".join(_powershell_quote(arg) for arg in args)
     return shlex.join(args)
+
+
+# Control characters (newlines included) could split a pasted command line.
+_CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f]")
+# PowerShell treats typographic single quotes like ASCII ' inside quoted strings.
+_POWERSHELL_SINGLE_QUOTES = re.compile("['\u2018\u2019\u201a\u201b]")
+
+
+def _powershell_quote(arg: str) -> str:
+    """Quote one argument as a PowerShell single-quoted string literal."""
+    return "'" + _POWERSHELL_SINGLE_QUOTES.sub(lambda m: m.group(0) * 2, arg) + "'"
 
 
 def _raise_walk_error(error):

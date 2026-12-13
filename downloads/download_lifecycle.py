@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+import shlex
 from collections.abc import Callable
 from typing import Any
 
@@ -11,6 +13,26 @@ from .download_status import is_active_state
 def should_cancel_before_delete(delete_data: bool, state: str) -> bool:
     """Return ``True`` when an active job should be canceled before delete."""
     return bool(delete_data and is_active_state(state))
+
+
+# Ollama model references: an optional namespace, a name and an optional tag,
+# e.g. ``llama3``, ``qwen2.5-coder:7b`` or ``user/model:latest``. The first
+# character of each part is alphanumeric, so a name can never look like a flag.
+_OLLAMA_MODEL_RE = re.compile(
+    r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}"
+    r"(?:/[A-Za-z0-9][A-Za-z0-9._-]{0,127})?"
+    r"(?::[A-Za-z0-9][A-Za-z0-9._-]{0,127})?"
+)
+
+
+def is_valid_ollama_model_name(name: object) -> bool:
+    """Return whether ``name`` is a plain Ollama model reference safe to pass to the CLI."""
+    return isinstance(name, str) and _OLLAMA_MODEL_RE.fullmatch(name) is not None
+
+
+def ollama_run_command(name: str) -> str:
+    """Return a copyable ``ollama run`` command with the model name shell-quoted."""
+    return f"ollama run {shlex.quote(name)}"
 
 
 def should_delete_ollama_data(delete_data: bool, source: str, model_name: str) -> bool:

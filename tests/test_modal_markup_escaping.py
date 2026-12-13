@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import shlex
 
 from rich.text import Text
 from textual.app import App
@@ -66,7 +67,8 @@ def test_model_detail_renders_hostile_fields_literally():
     texts = _render(ModelDetailModal(data))
     _assert_literal(texts)
     assert sum(HOSTILE in text for text in texts) >= 8
-    _assert_literal(texts, f"ollama run {HOSTILE}")
+    # The copyable command shell-quotes the name, and the quoted text renders literally.
+    _assert_literal(texts, f"ollama run {shlex.quote(HOSTILE)}")
     # Fit and mode come from our own markup and still render as styled text.
     assert any(text.endswith("Perfect") for text in texts)
     assert not any("[bold green]" in text for text in texts)

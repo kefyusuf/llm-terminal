@@ -13,6 +13,7 @@ from downloads.download_history import (
 )
 from downloads.download_lifecycle import (
     entry_identity_keys,
+    is_valid_ollama_model_name,
     should_cancel_before_delete,
     should_delete_ollama_data,
     trim_download_registry,
@@ -61,6 +62,9 @@ def _download_poll_failure_status(exc: Exception) -> str:
     if isinstance(exc, ValueError):
         return f"Download history contains invalid status data; {suffix}"
     return f"Download manager is unavailable; {suffix}"
+
+
+_INVALID_OLLAMA_NAME_MESSAGE = "Model data was kept: the name is not a valid Ollama model name."
 
 
 class DownloadTracker:
@@ -399,7 +403,11 @@ class DownloadTracker:
             except Exception as e:
                 return False, f"Could not confirm cancellation: {e}", None, None
 
-        if should_delete_ollama_data(delete_data, source, model_name):
+        if should_delete_ollama_data(delete_data, source, model_name) and not (
+            is_valid_ollama_model_name(model_name)
+        ):
+            messages.append(_INVALID_OLLAMA_NAME_MESSAGE)
+        elif should_delete_ollama_data(delete_data, source, model_name):
             import subprocess
 
             try:
@@ -413,7 +421,7 @@ class DownloadTracker:
                     messages.append(f"Deleted model data: {model_name}")
                 else:
                     result2 = subprocess.run(
-                        ["ollama", "rm", f"{model_name}:latest"],
+                        ["ollama", "rm", f"{model_name.split(':', 1)[0]}:latest"],
                         capture_output=True,
                         text=True,
                         timeout=10,
@@ -440,4 +448,6 @@ class DownloadTracker:
         message = "Download entry deleted."
         if delete_data and source == "hugging face":
             message = "Selected managed file and entry deleted; SDK cache files were retained."
+        elif _INVALID_OLLAMA_NAME_MESSAGE in messages:
+            message = f"Download entry deleted. {_INVALID_OLLAMA_NAME_MESSAGE}"
         return True, message, (source_key, name_key), target_id
