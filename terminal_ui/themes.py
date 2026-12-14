@@ -1,12 +1,18 @@
 """Theme definitions for AI Model Explorer.
 
-Provides color theme presets that can be applied at runtime via the ``t`` key
-or configured via the ``AIMODEL_THEME`` environment variable.
+Provides color theme presets registered as Textual themes: the configured
+theme (`AIMODEL_THEME`, via `config.settings.theme`) applies at startup and
+the ``t`` key cycles cleanly by assigning `App.theme` — no stylesheet
+sources accumulate (#191). UI CSS references the semantic variables
+($background, $surface, $text, $text-muted, $primary, $secondary, $success,
+$warning, $error, $info) instead of hardcoded hex values.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+
+from textual.theme import Theme as TextualTheme
 
 
 @dataclass(frozen=True)
@@ -34,7 +40,31 @@ class Theme:
             "$background": self.background,
             "$surface": self.surface,
             "$text": self.text,
+            "$text-muted": self.text_muted,
+            "$success": self.success,
+            "$warning": self.warning,
+            "$error": self.error,
+            "$info": self.info,
         }
+
+    def to_textual_theme(self) -> TextualTheme:
+        """Convert this preset to a Textual theme (register via `App.register_theme`)."""
+        return TextualTheme(
+            name=self.name,
+            primary=self.primary,
+            secondary=self.secondary,
+            warning=self.warning,
+            error=self.error,
+            success=self.success,
+            foreground=self.text,
+            background=self.background,
+            surface=self.surface,
+            panel=self.surface,
+            variables={
+                "text-muted": self.text_muted,
+                "info": self.info,
+            },
+        )
 
 
 THEMES: dict[str, Theme] = {
@@ -120,18 +150,3 @@ def next_theme(current: str) -> str:
         return THEME_NAMES[(idx + 1) % len(THEME_NAMES)]
     except ValueError:
         return THEME_NAMES[0]
-
-
-def theme_css(theme: Theme) -> str:
-    """Generate CSS string for a theme to inject into Textual app."""
-    return f"""
-    App {{
-        background: {theme.background};
-    }}
-    #modal-container, #plan-container, #comparison-container, #job-modal {{
-        background: {theme.surface};
-    }}
-    #modal-header, #plan-header, #comparison-header, #job-header {{
-        background: {theme.secondary};
-    }}
-    """

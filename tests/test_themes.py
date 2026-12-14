@@ -1,6 +1,8 @@
 """Tests for theme system."""
 
-from terminal_ui.themes import THEME_NAMES, THEMES, get_theme, next_theme, theme_css
+import asyncio
+
+from terminal_ui.themes import THEME_NAMES, THEMES, get_theme, next_theme
 
 
 class TestThemes:
@@ -45,14 +47,41 @@ class TestNextTheme:
 
 
 class TestThemeCss:
-    def test_returns_css_string(self):
-        theme = get_theme("default")
-        css = theme_css(theme)
-        assert "background" in css
-        assert theme.background in css
-
     def test_css_vars(self):
         theme = get_theme("dracula")
         vars = theme.css_vars
         assert "$primary" in vars
         assert vars["$primary"] == "#bd93f9"
+        assert vars["$text-muted"] == theme.text_muted
+        assert vars["$info"] == theme.info
+
+    def test_to_textual_theme_mapping(self):
+        theme = get_theme("dracula").to_textual_theme()
+        assert theme.name == "dracula"
+        assert theme.primary == "#bd93f9"
+        assert theme.background == "#282a36"
+        assert theme.foreground == "#f8f8f2"
+        assert theme.variables["text-muted"] == "#6272a4"
+
+
+def test_configured_theme_applies_at_startup_and_cycles_cleanly(monkeypatch):
+    import config
+    from tui_app import AIModelViewer
+
+    monkeypatch.setattr(config.settings, "theme", "dracula")
+
+    async def run():
+        app = AIModelViewer()
+        async with app.run_test(size=(120, 40)) as pilot:
+            assert app.theme == "dracula"
+            sources_before = len(app.stylesheet.source)
+            app.action_cycle_theme()
+            after_first = app.theme
+            app.action_cycle_theme()
+            await pilot.pause()
+            assert after_first == next_theme("dracula")
+            assert app.theme == next_theme(after_first)
+            # Cycling swaps variables; stylesheet sources must not grow.
+            assert len(app.stylesheet.source) == sources_before
+
+    asyncio.run(run())
