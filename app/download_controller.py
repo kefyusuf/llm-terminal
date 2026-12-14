@@ -170,7 +170,8 @@ class DownloadController:
         except (NoMatches, IndexError):
             # Poll workers can finish after shutdown has removed these widgets.
             return
-        entries = list(self.dl.download_registry.values())
+        with self.dl._registry_lock:
+            entries = list(self.dl.download_registry.values())
         active = [entry for entry in entries if is_active_state(entry.get("state"))]
         entry = max(active or entries, key=lambda item: item.get("updated_at", 0), default=None)
         table.styles.min_height = 5 if entry else 15
@@ -199,20 +200,31 @@ class DownloadController:
         self.dl.set_poll_running(True)
         self.app.run_worker(self._poll_worker, thread=True, group="download-poll")
 
+    def _reset_poll_flag(self) -> None:
+        self.dl.set_poll_running(False)
+
     def _poll_worker(self) -> None:
-        jobs, debug, health = self.dl.poll_jobs()
-        self.app.call_from_thread(self.apply_poll_snapshot, jobs, debug, health)
+        try:
+            jobs, debug, health = self.dl.poll_jobs()
+            self.app.call_from_thread(self.apply_poll_snapshot, jobs, debug, health)
+        except Exception:
+            # Never leave polling permanently disabled when a worker dies
+            # before its snapshot reaches the UI thread (#191).
+            self.app.call_from_thread(self._reset_poll_flag)
+            raise
 
     def apply_poll_snapshot(self, jobs, debug, health) -> None:
-        self.dl.set_poll_running(False)
-        previous_active = set(self.dl.active_downloads)
-        if jobs is not None:
-            self.dl.sync_jobs(force=False, jobs=jobs)
-            if self.dl.ensure_download_fields(self.state.results):
-                self.app.table.refresh()
-        self.render_debug(debug, health)
-        self.refresh_progress_panel()
-        self._refresh_history_after_poll(jobs, previous_active)
+        try:
+            previous_active = set(self.dl.active_downloads)
+            if jobs is not None:
+                self.dl.sync_jobs(force=False, jobs=jobs)
+                if self.dl.ensure_download_fields(self.state.results):
+                    self.app.table.refresh()
+            self.render_debug(debug, health)
+            self.refresh_progress_panel()
+            self._refresh_history_after_poll(jobs, previous_active)
+        finally:
+            self.dl.set_poll_running(False)
         status_message = self.dl.take_poll_status_message()
         if status_message:
             self._status(status_message)

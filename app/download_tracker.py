@@ -98,6 +98,9 @@ class DownloadTracker:
         self._find_model_by_target_id = find_model_by_target_id
 
         self.download_registry: dict[str, dict] = {}
+        # Guards registry mutation/iteration: workers (delete/sync) mutate
+        # while the UI thread iterates for tables/panels (#191).
+        self._registry_lock = threading.RLock()
         self.active_downloads: set[str] = set()
         self._download_poll_running = False
         self._poll_error_status: str | None = None
@@ -130,16 +133,17 @@ class DownloadTracker:
         if model is None:
             model = self._find_model_by_target_id(target_id)
         now = time.time()
-        upsert_download_registry_entry(
-            self.download_registry,
-            target_id=target_id,
-            model=model,
-            state=state,
-            label=label,
-            detail=detail,
-            now=now,
-        )
-        trim_download_registry(self.download_registry, self.download_history_limit)
+        with self._registry_lock:
+            upsert_download_registry_entry(
+                self.download_registry,
+                target_id=target_id,
+                model=model,
+                state=state,
+                label=label,
+                detail=detail,
+                now=now,
+            )
+            trim_download_registry(self.download_registry, self.download_history_limit)
 
     def set_download_state(
         self,
@@ -219,14 +223,15 @@ class DownloadTracker:
                 label=label,
                 detail=detail,
             )
-            self.download_registry[target_id]["created_at"] = job.get(
-                "created_at",
-                self.download_registry[target_id].get("created_at", time.time()),
-            )
-            self.download_registry[target_id]["updated_at"] = job.get(
-                "updated_at",
-                self.download_registry[target_id].get("updated_at", time.time()),
-            )
+            with self._registry_lock:
+                self.download_registry[target_id]["created_at"] = job.get(
+                    "created_at",
+                    self.download_registry[target_id].get("created_at", time.time()),
+                )
+                self.download_registry[target_id]["updated_at"] = job.get(
+                    "updated_at",
+                    self.download_registry[target_id].get("updated_at", time.time()),
+                )
             if is_active_state(mapped_status):
                 running_targets.add(target_id)
 
@@ -241,7 +246,9 @@ class DownloadTracker:
             if entry is None:
                 source_key = str(item.get("source", "")).strip().lower()
                 name_key = str(item.get("name", "")).strip().lower()
-                for value in self.download_registry.values():
+                with self._registry_lock:
+                    candidates = list(self.download_registry.values())
+                for value in candidates:
                     if (
                         str(value.get("source", "")).strip().lower() == source_key
                         and str(value.get("name", "")).strip().lower() == name_key
@@ -269,8 +276,10 @@ class DownloadTracker:
         return changed
 
     def refresh_history_table(self, registry: dict[str, dict]):
+        with self._registry_lock:
+            snapshot = list(registry.values())
         entries = sorted(
-            registry.values(),
+            snapshot,
             key=lambda item: (
                 item.get("created_at", 0),
                 item.get("target_id", ""),
@@ -443,7 +452,8 @@ class DownloadTracker:
         except Exception as exc:
             return False, f"Failed to delete download entry: {exc}", None, None
 
-        deleted_entry = self.download_registry.pop(target_id, None)
+        with self._registry_lock:
+            deleted_entry = self.download_registry.pop(target_id, None)
         source_key, name_key = entry_identity_keys(deleted_entry)
         message = "Download entry deleted."
         if delete_data and source == "hugging face":

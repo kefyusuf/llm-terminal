@@ -80,22 +80,32 @@ class SearchController:
         self.app.run_worker(self._provider_refresh_worker, thread=True, group="providers")
 
     def _provider_refresh_worker(self) -> None:
-        labels = tuple(get_provider_filter_labels())
-        self.app.call_from_thread(self.apply_provider_labels, labels)
+        try:
+            labels = tuple(get_provider_filter_labels())
+            self.app.call_from_thread(self.apply_provider_labels, labels)
+        except Exception:
+            # A failed probe must not leave the refresh flag stuck (#191).
+            self.app.call_from_thread(self._reset_provider_refresh_flag)
+            raise
+
+    def _reset_provider_refresh_flag(self) -> None:
+        self._provider_refresh_running = False
 
     def apply_provider_labels(self, labels: tuple[str, ...]) -> None:
         """Update options on the UI thread, preserving the user's active selection."""
-        self._provider_refresh_running = False
-        current = self.state.current_filter
-        if current not in labels:
-            labels = (*labels, current)
-        if labels == self.provider_labels:
-            return
-        self.provider_labels = labels
-        selector = self.app.query_one("#provider-select", Select)
-        with selector.prevent(Select.Changed):
-            selector.set_options((label, label) for label in labels)
-            selector.value = current
+        try:
+            current = self.state.current_filter
+            if current not in labels:
+                labels = (*labels, current)
+            if labels == self.provider_labels:
+                return
+            self.provider_labels = labels
+            selector = self.app.query_one("#provider-select", Select)
+            with selector.prevent(Select.Changed):
+                selector.set_options((label, label) for label in labels)
+                selector.value = current
+        finally:
+            self._provider_refresh_running = False
 
     def set_provider(self, label: str, *, sync_widget: bool) -> None:
         if label not in self.provider_labels or label == self.state.current_filter:
@@ -245,7 +255,9 @@ class SearchController:
 
         self._stale_query_key = query_key
         self.app.run_worker(
-            lambda: self._search_worker(query, query_key, search_id, providers),
+            lambda: self._search_worker(
+                query, query_key, search_id, providers, page, state.page_size
+            ),
             thread=True,
             group="search",
         )
@@ -265,7 +277,7 @@ class SearchController:
         self.app.table.show_progress_row(message)
         state.progress_visible = True
 
-    def _search_worker(self, query, query_key, search_id, providers) -> None:
+    def _search_worker(self, query, query_key, search_id, providers, page, page_size) -> None:
         # Resolved at call time so tests can substitute the orchestrator.
         from search.search_orchestrator import SearchOrchestrator
 
@@ -290,8 +302,8 @@ class SearchController:
             search_id=search_id,
             query=query,
             providers=providers,
-            page=self.state.current_page,
-            page_size=self.state.page_size,
+            page=page,
+            page_size=page_size,
             hf_token=config.settings.hf_token,
             ollama_page_size=config.settings.ollama_search_limit,
         )
