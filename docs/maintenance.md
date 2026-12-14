@@ -68,6 +68,31 @@ Include changes that affect:
 
 Pure test/doc/internal refactors normally do not need a standalone changelog bullet unless they materially change release confidence or maintenance expectations.
 
+## Release Process
+
+Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) and
+are declared in `pyproject.toml` (`project.version`). `CHANGELOG.md` follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/): in-development
+changes accumulate under `## [Unreleased]` in `Added` / `Changed` / `Fixed` /
+`Security` groups.
+
+To cut a release:
+
+1. Finalize the changelog: rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD`,
+   start a fresh empty `## [Unreleased]` above it, and update the compare-link
+   references at the bottom of `CHANGELOG.md`.
+2. Bump `project.version` in `pyproject.toml` to `X.Y.Z` (the version committed
+   in the release commit must match the tag).
+3. Qualify the exact release commit: `verify`, `smoke`, and Package CI must be
+   green on that head (see `docs/release-readiness.md`).
+4. Tag the release commit and push the tag: `git tag -a vX.Y.Z -m "vX.Y.Z"`.
+   Tags are the mapping from an installed version back to source; never move
+   or delete a published release tag — cut a new patch release instead.
+5. Build release artifacts from the tag with the Package workflow
+   (`workflow_dispatch` on the tag ref) and attach the resulting wheel/sdist
+   to a GitHub Release created for `vX.Y.Z`, using the finalized changelog
+   section as the release notes.
+
 ## README Rules
 
 `README.md` is user-facing. Keep it focused on:
