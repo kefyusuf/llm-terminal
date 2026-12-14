@@ -282,12 +282,21 @@ def plan_hardware_for_model(
     - ``mode``: recommended inference mode (GPU, GPU+CPU, CPU)
     - ``min_gpu_class``: human-readable minimum GPU recommendation
     """
-    size_gb = estimate_model_size_gb(model_name)
+    # QuantInfo takes parameter count in billions, not an already quantized
+    # footprint. Keep the existing MoE heuristic for shared expert weights.
+    experts = _EXPERT_PATTERN.search(model_name) if detect_moe(model_name) else None
+    token = _extract_param_token(model_name) if model_name else None
+    if experts:
+        params_billions = int(experts.group(1)) * int(experts.group(2)) * 0.85
+    elif token:
+        params_billions = float(token[:-1])
+    else:
+        params_billions = 8.0  # nominal model size when the name is opaque
     context_overhead = estimate_context_overhead_gb(target_context)
     plans = []
 
     for qi in QUANT_MULTIPLIERS:
-        quant_size = qi.size_for_params(size_gb) + context_overhead
+        quant_size = qi.size_for_params(params_billions) + context_overhead
         gpu_only = quant_size
         with_offload = quant_size * 0.7  # ~70% on GPU, rest on CPU
         if qi.multiplier >= 1.0:
