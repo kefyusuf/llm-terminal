@@ -321,7 +321,7 @@ coverage==7.18.0 \
     --hash=sha256:fd52df836d1e645e5ec32739c95daa4bfae697d2b3e84dea10918023c8891a40 \
     --hash=sha256:fef0517d326cc1010b5999af6d4940fc47b3d6e67fc8e4ff3b1430ba2f0cd312
     # via pytest-cov
-filelock==4.5.3 \
+filelock==4.5.3 ; python_version >= "3.11" \
     --hash=sha256:06886998a31a109eba424856c325ba935bc3a3d4c78e902b64a0179780f33ea9 \
     --hash=sha256:d61a1ef06e7eb38e07eff592fc365bbb57e1811fc3f916cd571518a1f2743f60
     # via
