@@ -26,6 +26,9 @@ def run_smoke_check() -> int:
 
 def main() -> int:
     """Run the main Textual application."""
+    from core.logging_ import setup_logging
+
+    setup_logging()
     if smoke_mode_enabled():
         return run_smoke_check()
     AIModelViewer().run()
