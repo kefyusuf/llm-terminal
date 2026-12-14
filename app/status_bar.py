@@ -35,6 +35,7 @@ class StatusController:
         self._hardware_init_lock = threading.Lock()
         self.latest_specs = None
         self.ollama_running = False
+        self._ollama_status_announced = False
         self.modal_poll_pause_count = 0
         self._refresh_running = False
 
@@ -68,12 +69,14 @@ class StatusController:
             return self.monitor
 
     def specs_for_search(self):
+        """Return last known specs without touching SQLite on the UI thread (#191).
+
+        `latest_specs` is populated by `show_cached_specs` and by system-info
+        refresh applies; until one of those lands, search proceeds with the
+        unknown-specs placeholder instead of blocking on a DB read.
+        """
         if self.latest_specs is not None:
             return self.latest_specs
-        cached = cache_db.get_hardware_snapshot()
-        if cached is not None:
-            self.latest_specs = cached
-            return cached
         return dict(_UNKNOWN_SPECS)
 
     def show_cached_specs(self) -> None:
@@ -100,25 +103,40 @@ class StatusController:
             cache_db.set_hardware_snapshot(specs)
         except Exception as exc:
             logger.warning("System info refresh failed: {}", exc)
-        self.app.call_from_thread(self.apply_system_info_refresh, specs, running_now)
+        try:
+            self.app.call_from_thread(self.apply_system_info_refresh, specs, running_now)
+        except Exception:
+            # The apply never reached the UI thread; do not stick the flag.
+            self._refresh_running = False
 
     def apply_system_info_refresh(self, specs, running_now) -> None:
-        self._refresh_running = False
-        if specs is not None:
-            self.latest_specs = specs
-        if self.latest_specs is not None:
-            with suppress(Exception):
-                self.app.query_one(SystemInfoWidget).update_info(self.latest_specs, running_now)
-        else:
-            with suppress(Exception):
-                self.app.query_one(SystemInfoWidget).update(
-                    "Hardware detection unavailable; polling will retry."
-                )
-
-        state_changed = running_now != self.ollama_running
-        self.ollama_running = running_now
-        if state_changed:
-            if running_now:
-                self.update("Ollama started. Local runtime features enabled.")
+        try:
+            if specs is not None:
+                self.latest_specs = specs
+            if self.latest_specs is not None:
+                with suppress(Exception):
+                    self.app.query_one(SystemInfoWidget).update_info(self.latest_specs, running_now)
             else:
-                self.update("Ollama stopped. Local runtime features disabled.")
+                with suppress(Exception):
+                    self.app.query_one(SystemInfoWidget).update(
+                        "Hardware detection unavailable; polling will retry."
+                    )
+
+            first_announce = not self._ollama_status_announced
+            self._ollama_status_announced = True
+            state_changed = running_now != self.ollama_running
+            self.ollama_running = running_now
+            if state_changed:
+                if running_now:
+                    self.update("Ollama started. Local runtime features enabled.")
+                else:
+                    self.update("Ollama stopped. Local runtime features disabled.")
+            elif first_announce and not running_now:
+                # Startup race fix (#191): warn from the async probe result,
+                # not from the pre-probe default in on_mount.
+                self.update(
+                    "Ollama is not running; local install/runtime features disabled. "
+                    "Search HF for more models."
+                )
+        finally:
+            self._refresh_running = False

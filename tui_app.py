@@ -181,18 +181,14 @@ class AIModelViewer(App):
             self.set_timer(1, self._finish_smoke_mode)
             return
 
-        cache_db.init_db()
-        cache_db.cleanup_old_entries()
-        self.status.show_cached_specs()
+        # Cache init/cleanup (SQLite writes + scans) runs off the UI thread;
+        # cached specs and the first hardware refresh apply when it lands.
+        # The Ollama-not-running warning likewise comes from the async probe
+        # apply in StatusController, never from the pre-probe default here.
+        self.run_worker(self._startup_cache_worker, thread=True, group="startup-cache")
         self.update_status(
             "Ready. Search defaults to Ollama. Select 'Hugging Face' filter for HF models."
         )
-        self.status.request_system_info_refresh(force=True)
-        if not self.status.ollama_running:
-            self.update_status(
-                "Ready. Ollama is not running; local install/runtime features disabled. "
-                "Search HF for more models."
-            )
         self.system_metrics_timer = self.set_interval(
             config.settings.hardware_poll_interval,
             self.status.request_system_info_refresh,
@@ -200,6 +196,18 @@ class AIModelViewer(App):
         self.downloads.start()
         self.search.request_provider_refresh()
         self.set_interval(PROVIDER_REFRESH_INTERVAL, self.search.request_provider_refresh)
+
+    def _startup_cache_worker(self) -> None:
+        try:
+            cache_db.init_db()
+            cache_db.cleanup_old_entries()
+        except Exception as exc:
+            logger.warning("Startup cache initialization failed: {}", exc)
+        self.call_from_thread(self._apply_startup_cache)
+
+    def _apply_startup_cache(self) -> None:
+        self.status.show_cached_specs()
+        self.status.request_system_info_refresh(force=True)
 
     def start_download_polling(self) -> None:
         if self.download_status_timer is None:
