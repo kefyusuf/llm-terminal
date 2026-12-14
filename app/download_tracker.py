@@ -103,6 +103,7 @@ class DownloadTracker:
         self._registry_lock = threading.RLock()
         self.active_downloads: set[str] = set()
         self._download_poll_running = False
+        self._synced_once = False
         self._poll_error_status: str | None = None
         self._pending_poll_status: str | None = None
         self.last_download_history_refresh_at = 0.0
@@ -236,6 +237,7 @@ class DownloadTracker:
                 running_targets.add(target_id)
 
         self.active_downloads = running_targets
+        self._synced_once = True
         return True
 
     def ensure_download_fields(self, all_results: list[dict]) -> bool:
@@ -319,6 +321,15 @@ class DownloadTracker:
         if modal_poll_pause_count > 0 and not force:
             return False
         return force or not self._download_poll_running
+
+    def should_poll(self, force: bool) -> bool:
+        """Skip the periodic DB poll while idle once state has synced (#191).
+
+        Before the first successful sync, or while anything is active,
+        polling proceeds. `force` (modal resume, explicit refresh) always
+        polls. Download start/cancel syncs directly, bypassing this gate.
+        """
+        return force or not self._synced_once or bool(self.active_downloads)
 
     def set_poll_running(self, running: bool):
         self._download_poll_running = running

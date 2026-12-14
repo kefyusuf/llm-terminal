@@ -195,6 +195,8 @@ class DownloadController:
     # -- polling ----------------------------------------------------------
 
     def request_poll(self, force=False) -> None:
+        if not self.dl.should_poll(force):
+            return
         if not self.dl.can_poll(self.app.status.modal_poll_pause_count, force):
             return
         self.dl.set_poll_running(True)
