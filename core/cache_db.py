@@ -6,6 +6,7 @@ from pathlib import Path
 
 import config
 from core.logging_ import get_logger
+from core.sqlite_utils import connect_sqlite
 
 logger = get_logger(__name__)
 
@@ -35,8 +36,7 @@ def _get_conn() -> sqlite3.Connection:
                 if _conn is not None:
                     _conn.close()
                 Path(get_cache_db_path()).parent.mkdir(parents=True, exist_ok=True)
-                conn = sqlite3.connect(current_path, check_same_thread=False)
-                conn.row_factory = sqlite3.Row
+                conn = connect_sqlite(current_path)
                 _create_schema(conn)
                 _conn = conn
                 _conn_path = current_path
@@ -56,25 +56,45 @@ def _close_conn():
 def _connect():
     """Legacy per-operation connection."""
     Path(get_cache_db_path()).parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(get_cache_db_path()), check_same_thread=False)
-    conn.row_factory = sqlite3.Row
-    return conn
+    return connect_sqlite(get_cache_db_path())
 
 
-def _execute(sql: str, params=()):
-    """Execute and commit one query while serializing access to the shared connection."""
+def _execute_locked(sql: str, params=(), fetch: str | None = None):
+    """Execute one statement under the shared-connection lock.
+
+    With ``fetch="one"``/``"all"`` rows are materialized while the lock is
+    held, so callers never fetch from a cursor another thread may be using.
+    On a SQLite error the shared connection is reopened and retried once.
+    """
     with _db_lock:
         try:
             conn = _get_conn()
             cur = conn.execute(sql, params)
+            result = cur.fetchone() if fetch == "one" else cur.fetchall() if fetch == "all" else cur
             conn.commit()
-            return cur
+            return result
         except sqlite3.Error:
             _close_conn()
             conn = _get_conn()
             cur = conn.execute(sql, params)
+            result = cur.fetchone() if fetch == "one" else cur.fetchall() if fetch == "all" else cur
             conn.commit()
-            return cur
+            return result
+
+
+def _execute(sql: str, params=()):
+    """Execute and commit one write/query while serializing shared-connection access."""
+    return _execute_locked(sql, params)
+
+
+def _query_one(sql: str, params=()):
+    """Execute a SELECT and fetch one row while holding the shared-connection lock."""
+    return _execute_locked(sql, params, fetch="one")
+
+
+def _query_all(sql: str, params=()):
+    """Execute a SELECT and fetch all rows while holding the shared-connection lock."""
+    return _execute_locked(sql, params, fetch="all")
 
 
 def _create_schema(conn: sqlite3.Connection) -> None:
@@ -114,10 +134,10 @@ def init_db():
 
 def get_model_cache(source: str, model_id: str) -> dict | None:
     try:
-        row = _execute(
+        row = _query_one(
             "SELECT metadata_json, cached_at FROM model_cache WHERE source = ? AND model_id = ?",
             (source, model_id),
-        ).fetchone()
+        )
 
         if row is None:
             return None
@@ -195,19 +215,17 @@ def get_cache_stats() -> tuple[list[tuple[str, int]], int]:
     init_db()
     counts = [
         (row["source"], int(row["count"]))
-        for row in _execute(
+        for row in _query_all(
             "SELECT source, COUNT(*) AS count FROM model_cache GROUP BY source ORDER BY source"
-        ).fetchall()
+        )
     ]
-    hardware_count = int(_execute("SELECT COUNT(*) FROM hardware_snapshot").fetchone()[0])
+    hardware_count = int(_query_one("SELECT COUNT(*) FROM hardware_snapshot")[0])
     return counts, hardware_count
 
 
 def get_hardware_snapshot() -> dict | None:
     try:
-        row = _execute(
-            "SELECT specs_json, cached_at FROM hardware_snapshot WHERE id = 1"
-        ).fetchone()
+        row = _query_one("SELECT specs_json, cached_at FROM hardware_snapshot WHERE id = 1")
 
         if row is None:
             return None
