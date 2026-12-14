@@ -61,7 +61,7 @@ class TestThemeCss:
         assert theme.primary == "#bd93f9"
         assert theme.background == "#282a36"
         assert theme.foreground == "#f8f8f2"
-        assert theme.variables["text-muted"] == "#6272a4"
+        assert theme.variables["text-muted"] == "#a0baff"
 
 
 def test_configured_theme_applies_at_startup_and_cycles_cleanly(monkeypatch):

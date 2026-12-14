@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from typing import ClassVar
+
 from rich.markup import escape
 from rich.text import Text
 from textual import on
 from textual.app import ComposeResult
+from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.screen import ModalScreen
 from textual.widgets import Button, Label
@@ -20,7 +23,15 @@ from downloads.preflight import hf_download_command
 logger = get_logger(__name__)
 
 
-class ModelDetailModal(ModalScreen):
+class _DismissableModal(ModalScreen):
+    """Shared modal behavior: Escape dismisses every dialog (#191)."""
+
+    BINDINGS: ClassVar[list[Binding | tuple[str, str] | tuple[str, str, str]]] = [
+        Binding("escape", "dismiss", "Close", show=False)
+    ]
+
+
+class ModelDetailModal(_DismissableModal):
     """Modal overlay showing full metadata and the run/download command for a model."""
 
     CSS = """
@@ -29,11 +40,12 @@ class ModelDetailModal(ModalScreen):
         background: $background;
     }
     #modal-container {
-        width: 60;
+        width: 90%;
+        max-width: 60;
         height: auto;
         max-height: 90%;
         background: #0f141f;
-        border: round #4a5568;
+        border: round $boost;
         padding: 1 2;
     }
     #modal-header {
@@ -261,7 +273,7 @@ class ModelDetailModal(ModalScreen):
                 self.app.update_status(f"Copy failed. Command: {cmd_text}")
 
 
-class DownloadJobModal(ModalScreen):
+class DownloadJobModal(_DismissableModal):
     """Modal overlay showing download job history details with cancel / delete actions."""
 
     CSS = """
@@ -270,10 +282,12 @@ class DownloadJobModal(ModalScreen):
         background: $background;
     }
     #job-modal {
-        width: 50;
+        width: 90%;
+        max-width: 50;
         height: auto;
+        max-height: 90%;
         background: #0f141f;
-        border: round #4a5568;
+        border: round $boost;
         padding: 1 2;
     }
     #job-header {
@@ -308,7 +322,7 @@ class DownloadJobModal(ModalScreen):
         margin: 0 1;
     }
     #job-cancel-btn {
-        background: #dd8448;
+        background: #a26135;
         color: white;
     }
     #job-cancel-delete-btn {
@@ -316,7 +330,7 @@ class DownloadJobModal(ModalScreen):
         color: white;
     }
     #job-delete-btn {
-        background: #c05621;
+        background: #b6521f;
         color: white;
     }
     #job-delete-all-btn {
@@ -324,7 +338,7 @@ class DownloadJobModal(ModalScreen):
         color: white;
     }
     #job-close-btn {
-        background: #718096;
+        background: #667487;
         color: white;
     }
     """
@@ -425,7 +439,7 @@ class DownloadJobModal(ModalScreen):
         self.dismiss()
 
 
-class PlanModeModal(ModalScreen):
+class PlanModeModal(_DismissableModal):
     """Modal showing hardware requirements analysis for a model."""
 
     CSS = """
@@ -434,11 +448,12 @@ class PlanModeModal(ModalScreen):
         background: $background;
     }
     #plan-container {
-        width: 70;
+        width: 95%;
+        max-width: 70;
         height: auto;
-        max-height: 35;
+        max-height: 90%;
         background: #0f141f;
-        border: round #4a5568;
+        border: round $boost;
         padding: 1 2;
     }
     #plan-header {
@@ -454,11 +469,11 @@ class PlanModeModal(ModalScreen):
     }
     #plan-scrollable {
         height: auto;
-        max-height: 25;
+        max-height: 90%;
         overflow-y: auto;
     }
     #plan-close-btn {
-        background: #718096;
+        background: #667487;
         color: white;
         margin-top: 1;
     }
@@ -490,7 +505,7 @@ class PlanModeModal(ModalScreen):
                 yield Label(
                     "[bold #a0aec0]Quant    Size      VRAM    Mode       Min GPU[/bold #a0aec0]"
                 )
-                yield Label("[#4a5568]" + "-" * 62 + "[/#4a5568]")
+                yield Label("[#718096]" + "-" * 62 + "[/#718096]")
 
                 for p in self.plans:
                     quant = p["quant"]
@@ -521,7 +536,7 @@ class PlanModeModal(ModalScreen):
         self.dismiss()
 
 
-class ComparisonModal(ModalScreen):
+class ComparisonModal(_DismissableModal):
     """Modal showing side-by-side comparison of up to 4 selected models."""
 
     CSS = """
@@ -530,11 +545,12 @@ class ComparisonModal(ModalScreen):
         background: $background;
     }
     #comparison-container {
-        width: 85;
+        width: 95%;
+        max-width: 85;
         height: auto;
-        max-height: 40;
+        max-height: 90%;
         background: #0f141f;
-        border: round #4a5568;
+        border: round $boost;
         padding: 1 2;
     }
     #comparison-header {
@@ -550,11 +566,11 @@ class ComparisonModal(ModalScreen):
     }
     #comparison-scrollable {
         height: auto;
-        max-height: 30;
+        max-height: 90%;
         overflow-y: auto;
     }
     #comparison-close-btn {
-        background: #718096;
+        background: #667487;
         color: white;
         margin-top: 1;
     }
@@ -590,7 +606,7 @@ class ComparisonModal(ModalScreen):
                 names = escape(" | ".join(str(m.get("name", "-"))[:18] for m in self.models))
                 yield Label("")
                 yield Label(f"[bold #e2e8f0]{names}[/bold #e2e8f0]")
-                yield Label("[#4a5568]" + "-" * 78 + "[/#4a5568]")
+                yield Label("[#718096]" + "-" * 78 + "[/#718096]")
 
                 rows = [
                     ("Source", lambda m: m.get("source", "-")),

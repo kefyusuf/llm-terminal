@@ -17,9 +17,9 @@ class SystemInfoWidget(Static):
             else "[bold #ff7f8f]stopped[/bold #ff7f8f]"
         )
         text = (
-            f"[#93a7d9]CPU:[/#93a7d9] {specs['cpu_name']} ({specs['cpu_cores']} cores)  "
-            f"[#5f6f97]|[/#5f6f97] [#93a7d9]RAM:[/#93a7d9] [bold #7edfff]{specs['ram_free']:.1f} GB avail[/bold #7edfff] / {specs['ram_total']:.1f} GB  "
-            f"[#5f6f97]|[/#5f6f97] [#93a7d9]GPU:[/#93a7d9] [{gpu_color}]{specs['gpu_name']} ({specs['vram_free']:.1f} GB)[/{gpu_color}]  "
-            f"[#5f6f97]|[/#5f6f97] [#93a7d9]Ollama:[/#93a7d9] {ollama_status}"
+            f"[#a2b8ef]CPU:[/#a2b8ef] {specs['cpu_name']} ({specs['cpu_cores']} cores)  "
+            f"| [#a2b8ef]RAM:[/#a2b8ef] [bold #7edfff]{specs['ram_free']:.1f} GB avail[/bold #7edfff] / {specs['ram_total']:.1f} GB  "
+            f"| [#a2b8ef]GPU:[/#a2b8ef] [{gpu_color}]{specs['gpu_name']} ({specs['vram_free']:.1f} GB)[/{gpu_color}]  "
+            f"| [#a2b8ef]Ollama:[/#a2b8ef] {ollama_status}"
         )
         self.update(text)

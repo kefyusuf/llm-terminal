@@ -85,15 +85,15 @@ VIEWER_CSS = """
         width: 100%;
     }
     #pagination-controls Button {
-        margin: 0 5;
-        min-width: 15;
+        margin: 0 1;
+        min-width: 12;
         width: auto;
     }
     #page-indicator {
         color: $info;
         text-style: bold;
-        padding: 0 5;
-        min-width: 30;
+        padding: 0 1;
+        min-width: 18;
         text-align: center;
         content-align: center middle;
         width: auto;
