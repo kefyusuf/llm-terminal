@@ -1,4 +1,5 @@
 import re
+import threading
 import time
 
 from huggingface_hub import HfApi
@@ -27,6 +28,10 @@ _HF_BACKOFF_BASE_SECONDS = 0.5
 _HF_BACKOFF_MAX_SECONDS = 4.0
 # Longer server-requested waits are reported to the user instead of blocking search.
 _HF_RETRY_AFTER_MAX_SECONDS = 30.0
+# HfApi.list_models (huggingface_hub 0.36.x) exposes no timeout parameter and
+# paginate() issues session.get without one, so a hung connection would block
+# search forever. Materialization is bounded by _list_models_bounded instead.
+_HF_LIST_TIMEOUT_SECONDS = 30.0
 
 
 class HuggingFaceProvider:
@@ -209,11 +214,36 @@ def _hf_retry_delay_seconds(exc, attempt):
     )
 
 
-def _list_hf_models_with_retry(api, **kwargs):
+def _list_models_bounded(api, timeout, **kwargs):
+    """Materialize ``api.list_models(**kwargs)`` within ``timeout`` seconds.
+
+    Runs in a daemon thread because the underlying hf_hub pagination offers
+    no per-request timeout; on expiry the caller gets a (retryable)
+    RequestException instead of blocking forever.
+    """
+    outcome = {}
+
+    def _run():
+        try:
+            outcome["value"] = list(api.list_models(**kwargs))
+        except BaseException as exc:  # re-raised in the caller thread below
+            outcome["error"] = exc
+
+    thread = threading.Thread(target=_run, daemon=True, name="hf-list-models")
+    thread.start()
+    thread.join(timeout)
+    if thread.is_alive():
+        raise RequestException(f"Hugging Face model listing timed out after {timeout:g}s")
+    if "error" in outcome:
+        raise outcome["error"]
+    return outcome["value"]
+
+
+def _list_hf_models_with_retry(api, timeout=_HF_LIST_TIMEOUT_SECONDS, **kwargs):
     """List Hugging Face models with bounded retries for transient failures only."""
     for attempt in range(1, _HF_MAX_ATTEMPTS + 1):
         try:
-            return list(api.list_models(**kwargs))
+            return _list_models_bounded(api, timeout, **kwargs)
         except HfHubHTTPError as exc:
             if attempt >= _HF_MAX_ATTEMPTS or not _is_retryable_hf_http_error(exc):
                 raise
