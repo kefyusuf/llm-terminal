@@ -122,7 +122,7 @@ textual==0.89.1
     # via -r requirements/requirements.in
 tqdm==4.67.3
     # via huggingface-hub
-types-requests==2.33.0.20260503
+types-requests==2.33.0.20261030
     # via -r requirements/requirements-dev.in
 typing-extensions==4.15.0
     # via

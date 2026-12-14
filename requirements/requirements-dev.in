@@ -11,7 +11,7 @@ ruff>=0.4,<1.0
 
 # Type checking
 mypy>=1.10,<2.0
-types-requests>=2.32.0
+types-requests>=2.33.0.20261030
 
 # Lock management (7.7+ works with current pip releases)
 pip-tools>=7.7,<8.0
