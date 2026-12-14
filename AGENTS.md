@@ -32,22 +32,22 @@ otherwise CLI output tests see ANSI escape codes that CI does not produce.
 
 | Path | Purpose | Owner | Refresh |
 |---|---|---|---|
-| `.planning/codebase/ARCHITECTURE.md` | Architecture, entry points, data flow | generated (#219) | Regenerate via the #219 meta-prompt; do not hand-edit output |
-| `.planning/codebase/STRUCTURE.md` | Package/module map | generated (#219) | Regenerate via the #219 meta-prompt; do not hand-edit output |
-| `.planning/codebase/STACK.md` | Stack, dependencies, tooling | generated (#219) | Regenerate via the #219 meta-prompt; do not hand-edit output |
-| `.planning/codebase/TESTING.md` | Test lanes and conventions | generated (#219) | Regenerate via the #219 meta-prompt; do not hand-edit output |
-| `.planning/codebase/INTEGRATIONS.md` | Providers and external services | generated (#219) | Regenerate via the #219 meta-prompt; do not hand-edit output |
-| `.planning/codebase/CONCERNS.md` | Known issues and risks | generated (#219) | Regenerate via the #219 meta-prompt; do not hand-edit output |
-| `.planning/codebase/CONVENTIONS.md` | Coding and review conventions | generated (#219) | Regenerate via the #219 meta-prompt; do not hand-edit output |
+| `.planning/codebase/architecture.md` | Architecture, entry points, data flow | generated | Regenerate via `.agents/prompts/refresh-context.md`; do not hand-edit output |
+| `.planning/codebase/structure.md` | Package/module map | generated | Regenerate via `.agents/prompts/refresh-context.md`; do not hand-edit output |
+| `.planning/codebase/stack.md` | Stack, dependencies, tooling | generated | Regenerate via `.agents/prompts/refresh-context.md`; do not hand-edit output |
+| `.planning/codebase/testing.md` | Test lanes and conventions | generated | Regenerate via `.agents/prompts/refresh-context.md`; do not hand-edit output |
+| `.planning/codebase/integrations.md` | Providers and external services | generated | Regenerate via `.agents/prompts/refresh-context.md`; do not hand-edit output |
+| `.planning/codebase/concerns.md` | Known issues and risks | generated | Regenerate via `.agents/prompts/refresh-context.md`; do not hand-edit output |
+| `.planning/codebase/conventions.md` | Coding and review conventions | generated | Regenerate via `.agents/prompts/refresh-context.md`; do not hand-edit output |
 | `.planning/roadmap.md` | Active work and completed baseline | human | Update when roadmap work merges (see `docs/maintenance.md`) |
 | `.planning/continuation.md` | Short current state (<80 lines) | agent-updated | Update at the end of a task; keep under 80 lines |
 | `.planning/archive/continuation-2026-10.md` | Append-only narrative history | append-only | Append history here; never load by default |
 | `docs/superpowers/plans/` | Dated historical implementation plans | human (historical) | Reference only; do not edit |
 
-Until #219 lands, the `.planning/codebase/` files are hand-maintained
-snapshots with stale baselines: verify any path they name against the tree
-before relying on it. After #219 they are generated output — the generator
-prompt is the editable source, not the output files.
+The `.planning/codebase/` files are generated output: humans edit the
+generator prompt in `.agents/prompts/refresh-context.md`, not the output.
+Run `python scripts/dev.py context-refresh` to print the prompt plus drift
+since each file's `generated_from` revision.
 
 ## Rules
 

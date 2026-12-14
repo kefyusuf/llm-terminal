@@ -6,34 +6,38 @@ default); do not reconstruct it here.
 
 ## Baseline
 
-- Main revision: `c4370b289fcb37c0b22bb39c800446f19853c1be` (#215)
-- Date: 2026-12-14
+- Main revision: `06999f96fa592af2ec183a4beb39713ef493b70d` (#228)
+- Date: 2026-12-15
 
 ## House rules
 
 - Update this file at the end of a task: baseline revision, open work,
   next step, known gates. Keep it under 80 lines.
 - Append narrative history only to the current month's archive file
-  (`.planning/archive/continuation-YYYY-MM.md`).
-- Agent context entry point and file ownership: `AGENTS.md` (#217).
-  The refresh schema for context files: `.agents/prompts/refresh-context.md`
-  (#219, once landed).
+  (monthly files under `.planning/archive/`).
+- Agent context entry point and file ownership: `AGENTS.md`.
+  Generated context schema: `.agents/prompts/refresh-context.md`;
+  drift report: `python scripts/dev.py context-refresh`.
 
 ## Open work
 
-In flight when this state was written:
+- #219 (this change): meta-prompt, `context-refresh`, regenerated
+  lowercase codebase context files. Next after it: #218
+  `context-check` CI gate.
+- #187 secret hygiene follow-up (`SecretStr` + redaction).
+- #188 concurrency residuals (SQLite WAL/timeouts, manager cleanup,
+  cache/session locking, multi-instance recovery guard).
+- #191 TUI residuals (UI-thread I/O, worker flags, theme startup,
+  accessibility).
+- #194 architecture residuals (shared search service for CLI/REST,
+  `BaseProvider` unification, Rich decoupling, logging wiring).
+- #193 packaging (`ai-model-explorer-api` script, then src layout).
+- #197 remaining major migrations (psutil, nvidia-ml-py,
+  huggingface_hub, textual last; rich done).
 
-- #192 residual (CI verify matrix widening) and #198 (release process)
-  implementing in their own PRs.
-- #217 `AGENTS.md` entry point, then #219 generated-context refresh,
-  then #218 `context-check` CI gate.
-- #187 security residuals, #188 concurrency residuals, #191 TUI residuals.
-- #194 architecture residuals, #193 packaging (src layout), #197 dependency
-  major migrations (rich done in #215; textual last).
-
-Recently completed: #195 + #211-#215 merged (pip major bumps with
-natively regenerated platform locks), #216/#223 closed as superseded
-(main already exceeded their pins), #222 merged and #189 closed.
+Recently completed: #189/#192/#198/#200 closed, #217/#220 merged,
+#222/#224/#225/#228 merged, `v1.0.1` tagged, pip majors #211–#215
+merged with natively regenerated locks (#216/#223 closed superseded).
 
 ## Known gates
 
@@ -48,5 +52,5 @@ natively regenerated platform locks), #216/#223 closed as superseded
 
 ## Next step
 
-Land #217 (`AGENTS.md` + `CLAUDE.md`), then #219 (meta-prompt and
-regeneration), then #218 (`context-check` in CI).
+After #219 merges, implement #218 (`context-check` + CI job), then
+#188(a) SQLite hygiene as the next code PR.
