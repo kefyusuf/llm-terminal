@@ -58,11 +58,11 @@ def test_ollama_search_returns_models_with_mocked_html(monkeypatch):
     </body></html>
     """
 
-    def fake_get(url, headers=None, timeout=0):
+    def fake_get(url, headers=None, timeout=0, **kwargs):
         return FakeResponse(status_code=200, text=html)
 
     class FakeSession:
-        def get(self, url, headers=None, timeout=0):
+        def get(self, url, headers=None, timeout=0, **kwargs):
             return fake_get(url, headers=headers, timeout=timeout)
 
     monkeypatch.setattr("providers.ollama_provider.get_session", lambda: FakeSession())
