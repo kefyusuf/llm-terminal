@@ -11,6 +11,7 @@ from typing import Any
 
 from requests.exceptions import RequestException, Timeout
 
+from core.endpoint_url import validate_http_base_url
 from core.errors import ProviderError
 from core.http_client import get_session
 from core.scoring import enrich_result_with_scores
@@ -34,7 +35,10 @@ class LMStudioProvider(BaseProvider):
     display_name = "LM Studio"
 
     def __init__(self, host: str | None = None):
-        self.host = host or os.getenv("LMSTUDIO_HOST", "http://localhost:1234")
+        self.host = validate_http_base_url(
+            host or os.getenv("LMSTUDIO_HOST", "http://localhost:1234"),
+            name="LM Studio host",
+        )
 
     def _parse_models(self, data: dict[str, Any]) -> list[dict[str, Any]]:
         """Parse the LM Studio /v1/models response into model result dicts.

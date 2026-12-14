@@ -1,15 +1,16 @@
 import re
 import threading
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from copy import deepcopy
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 from bs4 import BeautifulSoup
 from requests.exceptions import ConnectionError, RequestException, Timeout
 
 import config
 from core import cache_db
+from core.endpoint_url import validate_http_base_url
 from core.errors import ProviderError
 from core.http_client import create_session, get_session
 from core.scoring import enrich_result_with_scores
@@ -24,6 +25,38 @@ from core.utils import (
 )
 from downloads.download_lifecycle import is_valid_ollama_model_name
 from providers.base import SearchResult
+
+# Registry HTML pages are scraped, not trusted: cap how much of a response
+# body is read into memory and never follow redirects on the shared session.
+_OLLAMA_HTML_MAX_BYTES = 2_000_000
+
+
+def _ollama_api_base() -> str:
+    """Return the validated Ollama API base URL (settings may be monkeypatched)."""
+    return validate_http_base_url(config.settings.ollama_api_base, name="Ollama API base")
+
+
+def _bounded_response_text(response) -> str:
+    """Read at most ``_OLLAMA_HTML_MAX_BYTES`` of a response body as text."""
+    iter_content = getattr(response, "iter_content", None)
+    if callable(iter_content):
+        body = bytearray()
+        # Stubs/pre-read responses may not support streaming reads; fall
+        # through to the already-read text below when iteration fails.
+        with suppress(Exception):
+            for chunk in iter_content(chunk_size=8192):
+                if isinstance(chunk, str):
+                    chunk = chunk.encode("utf-8", errors="ignore")
+                body.extend(chunk)
+                if len(body) >= _OLLAMA_HTML_MAX_BYTES:
+                    break
+        if body:
+            return bytes(body[:_OLLAMA_HTML_MAX_BYTES]).decode("utf-8", errors="ignore")
+    try:
+        text = response.text or ""
+    except Exception:
+        return ""
+    return text[:_OLLAMA_HTML_MAX_BYTES]
 
 
 class OllamaProvider:
@@ -46,11 +79,11 @@ class OllamaProvider:
         """Return whether the configured Ollama API is reachable."""
         try:
             response = get_session().get(
-                f"{config.settings.ollama_api_base}/api/tags",
+                f"{_ollama_api_base()}/api/tags",
                 timeout=1,
             )
             return response.status_code == 200
-        except RequestException:
+        except (RequestException, ValueError):
             return False
 
     def refresh_installed(self) -> None:
@@ -131,7 +164,7 @@ def get_installed_ollama_models():
     """
     try:
         with create_session(retry=False) as session:
-            response = session.get(f"{config.settings.ollama_api_base}/api/tags", timeout=1)
+            response = session.get(f"{_ollama_api_base()}/api/tags", timeout=1)
             if response.status_code == 200:
                 return _installed_model_names(response.json())
     except (RequestException, ValueError):
@@ -278,15 +311,19 @@ def get_ollama_model_metadata(model_name):
 
     metadata = None
     try:
-        detail_url = f"https://ollama.com/library/{model_name}"
+        detail_url = f"https://ollama.com/library/{quote(model_name, safe='/:')}"
         session = getattr(_metadata_http, "session", None) or get_session()
         detail_response = session.get(
             detail_url,
             headers={"User-Agent": "Mozilla/5.0"},
             timeout=config.settings.ollama_timeout,
+            stream=True,
+            allow_redirects=False,
         )
         if detail_response.status_code == 200:
-            rows = _extract_models_table_rows(detail_response.text, model_name=model_name)
+            rows = _extract_models_table_rows(
+                _bounded_response_text(detail_response), model_name=model_name
+            )
             chosen = _select_preferred_model_variant(model_name, rows)
             if chosen and chosen.get("size_gb"):
                 variant_name = chosen.get("name", model_name)
@@ -364,7 +401,13 @@ def search_ollama_models(
         # Always fetch from page 1 and get all results
         url = f"https://ollama.com/search?{urlencode({'q': query})}"
         headers = {"User-Agent": "Mozilla/5.0"}
-        response = get_session().get(url, headers=headers, timeout=config.settings.ollama_timeout)
+        response = get_session().get(
+            url,
+            headers=headers,
+            timeout=config.settings.ollama_timeout,
+            stream=True,
+            allow_redirects=False,
+        )
 
         if response.status_code == 429:
             retry_after = _retry_after_from_response(response)
@@ -399,7 +442,7 @@ def search_ollama_models(
             )
             return results, errors, False
 
-        html_text = response.text
+        html_text = _bounded_response_text(response)
         soup = BeautifulSoup(html_text, "html.parser")
         candidates = []
         for anchor in soup.find_all("a", href=True):

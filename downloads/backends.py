@@ -13,6 +13,7 @@ from huggingface_hub import get_hf_file_metadata, hf_hub_url
 from huggingface_hub.utils import WeakFileLock, build_hf_headers
 
 import config
+from core.endpoint_url import validate_http_base_url
 from core.http_client import create_session
 from downloads.download_manager import prepare_hf_destination
 from downloads.hf_paths import hf_download_paths
@@ -250,7 +251,9 @@ def _download_hf_file(paths, directory, command, remote, size, sha256, token, ca
 def _download_ollama(command, cancel_event, report):
     if len(command) != 3 or command[1] != "pull" or not command[2]:
         raise ValueError("invalid Ollama download command")
-    url = config.settings.ollama_api_base.rstrip("/") + "/api/pull"
+    url = (
+        validate_http_base_url(config.settings.ollama_api_base, name="Ollama API base") + "/api/pull"
+    )
     layers = {}
     _check_cancel(cancel_event)
     with (
