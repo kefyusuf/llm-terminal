@@ -1,5 +1,6 @@
 """Regression coverage for Hugging Face token propagation in REST model search."""
 
+from types import SimpleNamespace
 from unittest.mock import Mock
 
 import config
@@ -33,7 +34,7 @@ def test_rest_hf_search_passes_configured_token(monkeypatch):
     monkeypatch.setattr("api_server.search_hf_models", fake_search_hf_models)
 
     handler = object.__new__(ModelAPIHandler)
-    handler.monitor = _FakeMonitor()
+    handler.server = SimpleNamespace(monitor=_FakeMonitor())
     handler._json_response = Mock()
 
     handler._handle_models({"provider": ["huggingface"], "search": ["qwen"], "limit": ["5"]})
