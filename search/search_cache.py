@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 import time
 from typing import Any
 
@@ -22,26 +23,38 @@ class SearchCache:
         self.ram_threshold_gb = ram_threshold_gb
         self.vram_threshold_gb = vram_threshold_gb
         self._entries: dict[str, dict[str, Any]] = {}
+        self._lock = threading.RLock()
+
+    @staticmethod
+    def _copy_entry(entry: dict[str, Any]) -> dict[str, Any]:
+        """Copy an entry so callers cannot mutate cached state (#188)."""
+        copied = dict(entry)
+        copied["results"] = [item.copy() if isinstance(item, dict) else item for item in entry.get("results", [])]
+        if isinstance(entry.get("specs"), dict):
+            copied["specs"] = dict(entry["specs"])
+        return copied
 
     def get(self, query_key: str, current_specs: dict[str, Any]) -> dict[str, Any] | None:
-        entry = self._entries.get(query_key)
-        if not entry:
-            return None
+        with self._lock:
+            entry = self._entries.get(query_key)
+            if not entry:
+                return None
 
-        age = time.monotonic() - entry["timestamp"]
-        if age > self.ttl_seconds:
-            return None
+            age = time.monotonic() - entry["timestamp"]
+            if age > self.ttl_seconds:
+                return None
 
-        if not self._is_cache_compatible(current_specs, entry.get("specs")):
-            return None
-        return entry
+            if not self._is_cache_compatible(current_specs, entry.get("specs")):
+                return None
+            return self._copy_entry(entry)
 
     def get_stale(self, query_key: str) -> dict[str, Any] | None:
         """Return cached entry even if expired (for offline mode)."""
-        entry = self._entries.get(query_key)
-        if not entry:
-            return None
-        return entry
+        with self._lock:
+            entry = self._entries.get(query_key)
+            if not entry:
+                return None
+            return self._copy_entry(entry)
 
     def set(
         self,
@@ -52,30 +65,31 @@ class SearchCache:
         has_more_pages: bool,
         specs: dict[str, Any],
     ) -> None:
-        # A failed live search must not destroy retained data that can still
-        # serve as an offline fallback. Successful empty searches (no error)
-        # and any live search with usable results keep the normal replacement
-        # semantics below.
-        if not results and error and query_key in self._entries:
-            return
+        with self._lock:
+            # A failed live search must not destroy retained data that can still
+            # serve as an offline fallback. Successful empty searches (no error)
+            # and any live search with usable results keep the normal replacement
+            # semantics below.
+            if not results and error and query_key in self._entries:
+                return
 
-        self._entries[query_key] = {
-            "timestamp": time.monotonic(),
-            "results": [item.copy() for item in results],
-            "error": error,
-            "has_more_pages": has_more_pages,
-            "specs": {
-                "has_gpu": specs.get("has_gpu", False),
-                "ram_free": specs.get("ram_free", 0.0),
-                "vram_free": specs.get("vram_free", 0.0),
-            },
-        }
+            self._entries[query_key] = {
+                "timestamp": time.monotonic(),
+                "results": [item.copy() for item in results],
+                "error": error,
+                "has_more_pages": has_more_pages,
+                "specs": {
+                    "has_gpu": specs.get("has_gpu", False),
+                    "ram_free": specs.get("ram_free", 0.0),
+                    "vram_free": specs.get("vram_free", 0.0),
+                },
+            }
 
-        if len(self._entries) <= self.max_entries:
-            return
+            if len(self._entries) <= self.max_entries:
+                return
 
-        oldest_key = min(self._entries, key=lambda key: self._entries[key]["timestamp"])
-        self._entries.pop(oldest_key, None)
+            oldest_key = min(self._entries, key=lambda key: self._entries[key]["timestamp"])
+            self._entries.pop(oldest_key, None)
 
     def _is_cache_compatible(
         self,

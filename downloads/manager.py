@@ -5,6 +5,7 @@ from __future__ import annotations
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import suppress
 from pathlib import Path
 
 import config
@@ -106,10 +107,17 @@ class DownloadManager:
             if self._closed or cancel.is_set():
                 self._finish(target, "interrupted" if self._closed else "cancelled")
                 return
-            self._running.add(target)
-            job = self.store.update_job(target, status="running", detail="Starting")
-            job["models_dir"] = self.models_dir
-            job["reserved_bytes"] = self.store.reserved_download_bytes(exclude_target=target)
+            try:
+                self._running.add(target)
+                job = self.store.update_job(target, status="running", detail="Starting")
+                job["models_dir"] = self.models_dir
+                job["reserved_bytes"] = self.store.reserved_download_bytes(exclude_target=target)
+            except Exception:
+                # _finish cleans in-memory state even if its own durable
+                # update also fails; never leak _running/_jobs entries.
+                with suppress(Exception):
+                    self._finish(target, "failed", "Failed to start download")
+                return
 
         last_persisted = 0.0
 
@@ -138,16 +146,21 @@ class DownloadManager:
             self._finish(target, status, detail)
 
     def _finish(self, target, status, detail=None):
-        self.store.update_job(
-            target,
-            status=status,
-            detail=detail or status.capitalize(),
-            progress="",
-            return_code=0 if status == "completed" else 1,
-        )
-        self._running.discard(target)
-        self._progress.pop(target, None)
-        self._jobs.pop(target, None)
+        # In-memory cleanup must happen even when the durable update
+        # fails; otherwise a transient SQLite error leaks the target in
+        # _running/_progress/_jobs forever (#188).
+        try:
+            self.store.update_job(
+                target,
+                status=status,
+                detail=detail or status.capitalize(),
+                progress="",
+                return_code=0 if status == "completed" else 1,
+            )
+        finally:
+            self._running.discard(target)
+            self._progress.pop(target, None)
+            self._jobs.pop(target, None)
 
     def shutdown(self):
         """Stop admission, cancel transfers, and wait until all workers exit."""

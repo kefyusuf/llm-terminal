@@ -158,7 +158,12 @@ def smoke_mode_enabled() -> bool:
 class ModelAPIHandler(BaseHTTPRequestHandler):
     """HTTP request handler for the model API."""
 
-    monitor: HardwareMonitor | _SmokeHardwareMonitor = None  # type: ignore[assignment]
+    server: _LocalThreadingHTTPServer
+
+    @property
+    def monitor(self) -> HardwareMonitor | _SmokeHardwareMonitor:
+        """Hardware monitor owned by the serving instance (never class state)."""
+        return self.server.monitor
 
     def log_message(self, format, *args):
         """Suppress default request logging to stderr."""
@@ -446,6 +451,7 @@ class _LocalThreadingHTTPServer(ThreadingHTTPServer):
     """HTTP server that binds locally without reverse/FQDN resolution."""
 
     provider_discovery: ProviderDiscovery
+    monitor: HardwareMonitor | _SmokeHardwareMonitor
 
     def server_bind(self) -> None:
         """Bind the listening socket without the stdlib HTTPServer FQDN lookup."""
@@ -462,8 +468,8 @@ def create_server(
     monitor: HardwareMonitor | _SmokeHardwareMonitor | None = None,
 ) -> ThreadingHTTPServer:
     """Create and configure the API server with an injectable hardware monitor."""
-    ModelAPIHandler.monitor = monitor if monitor is not None else HardwareMonitor()
     server = _LocalThreadingHTTPServer((host, port), ModelAPIHandler)
+    server.monitor = monitor if monitor is not None else HardwareMonitor()
     server.provider_discovery = ProviderDiscovery(lambda: detect_available_providers())
     return server
 

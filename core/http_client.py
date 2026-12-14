@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+import threading
+
 import requests
 from urllib3.util.retry import Retry
 
-_session: requests.Session | None = None
+# One pooled session per thread: requests sessions are not documented as
+# thread-safe for concurrent use, so workers must not share a single
+# module-global session object (#188).
+_local = threading.local()
 
 
 def _build_adapter(*, retry: bool = True) -> requests.adapters.HTTPAdapter:
@@ -33,14 +38,17 @@ def create_session(*, retry: bool = True) -> requests.Session:
 
 
 def get_session() -> requests.Session:
-    global _session
-    if _session is None:
-        _session = create_session()
-    return _session
+    """Return this thread's pooled session, creating it on first use."""
+    session = getattr(_local, "session", None)
+    if session is None:
+        session = create_session()
+        _local.session = session
+    return session
 
 
 def close_session() -> None:
-    global _session
-    if _session is not None:
-        _session.close()
-        _session = None
+    """Close this thread's pooled session, if it has one."""
+    session = getattr(_local, "session", None)
+    if session is not None:
+        session.close()
+        _local.session = None
