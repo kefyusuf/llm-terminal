@@ -100,7 +100,7 @@ pytest==9.2.0
     # via
     #   -r requirements/requirements-dev.in
     #   pytest-cov
-pytest-cov==6.3.0
+pytest-cov==7.1.0
     # via -r requirements/requirements-dev.in
 python-dotenv==1.2.2
     # via pydantic-settings
