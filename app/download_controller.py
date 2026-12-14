@@ -71,18 +71,39 @@ class DownloadController:
     # -- actions ----------------------------------------------------------
 
     def start_download(self, model) -> None:
-        ok, msg = self.dl.start_download(model)
+        """Queue a download off the UI thread (SQLite + preflight walk) (#191)."""
+        self.app.run_worker(
+            lambda: self._start_download_worker(model), thread=True, group="downloads"
+        )
+
+    def _start_download_worker(self, model) -> None:
+        result = self.dl.start_download(model)
+        if result[0]:
+            self.dl.sync_jobs(force=True)
+        self.app.call_from_thread(self._apply_start_result, result)
+
+    def _apply_start_result(self, result) -> None:
+        ok, msg = result
         self._status(msg)
         if ok:
-            self.dl.sync_jobs(force=True)
             self.refresh_history_table()
 
     def cancel_download(self, model) -> None:
         """Request cancellation of an in-progress or queued download for *model*."""
-        ok, msg = self.dl.cancel_download(model)
+        self.app.run_worker(
+            lambda: self._cancel_download_worker(model), thread=True, group="downloads"
+        )
+
+    def _cancel_download_worker(self, model) -> None:
+        result = self.dl.cancel_download(model)
+        if result[0]:
+            self.dl.sync_jobs(force=True)
+        self.app.call_from_thread(self._apply_cancel_result, result)
+
+    def _apply_cancel_result(self, result) -> None:
+        ok, msg = result
         self._status(msg)
         if ok:
-            self.dl.sync_jobs(force=True)
             self.refresh_history_table()
             self.app.table.refresh()
 

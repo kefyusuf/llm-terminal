@@ -261,16 +261,30 @@ class ModelDetailModal(_DismissableModal):
             except ValueError:
                 return
 
+        # pyperclip may shell out to xclip/wl-copy; keep that off the UI
+        # thread so a slow/missing clipboard tool cannot freeze the app (#191).
+        self.app.run_worker(
+            lambda: self._copy_worker(cmd_text), thread=True, group="clipboard"
+        )
+
+    def _copy_worker(self, cmd_text) -> None:
         try:
             import pyperclip
 
             pyperclip.copy(cmd_text)
-            if hasattr(self.app, "update_status"):
-                self.app.update_status("Command copied to clipboard!")
         except Exception:
             logger.warning("Copy to clipboard failed for command: {}", cmd_text)
-            if hasattr(self.app, "update_status"):
-                self.app.update_status(f"Copy failed. Command: {cmd_text}")
+            self.app.call_from_thread(self._apply_copy_failed, cmd_text)
+            return
+        self.app.call_from_thread(self._apply_copy_success)
+
+    def _apply_copy_success(self) -> None:
+        if hasattr(self.app, "update_status"):
+            self.app.update_status("Command copied to clipboard!")
+
+    def _apply_copy_failed(self, cmd_text) -> None:
+        if hasattr(self.app, "update_status"):
+            self.app.update_status(f"Copy failed. Command: {cmd_text}")
 
 
 class DownloadJobModal(_DismissableModal):
