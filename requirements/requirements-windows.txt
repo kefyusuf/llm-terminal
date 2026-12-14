@@ -70,7 +70,7 @@ requests==2.33.1
     # via
     #   -r requirements/requirements.in
     #   huggingface-hub
-rich==13.9.4
+rich==15.0.0
     # via
     #   -r requirements/requirements.in
     #   textual
