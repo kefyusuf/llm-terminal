@@ -152,7 +152,7 @@ process in `docs/maintenance.md`.
 
 - Hardened the download-service trust boundary: loopback-only bind/client hosts, optional bearer-token protection for non-health endpoints, and explicit rejection of non-loopback transport until TLS exists.
 
-## 1.0.1 - 2026-03-26
+## [1.0.1] - 2026-03-26
 
 ### Release Notes
 
@@ -233,7 +233,7 @@ process in `docs/maintenance.md`.
 - Added compact fallback width distribution to consume remaining horizontal space and reduce left-heavy table appearance.
 - Updated README with compact-mode configuration and expanded keyboard shortcut documentation.
 
-## 1.0.0 - 2026-03-04
+## [1.0.0] - 2026-03-04
 
 - Updated Hugging Face model search to use `list_models(..., expand=["likes", "siblings"])`.
 - Removed per-model repository file listing and now select GGUF candidates from expanded sibling metadata.
@@ -299,7 +299,7 @@ process in `docs/maintenance.md`.
 - Bumped downloader service compatibility baseline to `1.6` and improved HF cancel flow with poll-based process termination.
 - Restored Ollama retry-after parsing reliability after helper regression.
 
-## 0.1.0 - 2026-02-26
+## [0.1.0] - 2026-02-26
 
 - Added baseline tests and project documentation.
 - Replaced broad exception handling with explicit error paths and user-facing search error state.

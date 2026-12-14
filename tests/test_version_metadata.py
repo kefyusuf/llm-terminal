@@ -17,10 +17,16 @@ def _project_version() -> str:
 
 
 def _latest_changelog_version() -> str:
-    """Read the latest release version heading from CHANGELOG.md."""
+    """Read the latest release version heading from CHANGELOG.md.
+
+    Keep a Changelog places ``## [Unreleased]`` first; skip it and read the
+    first versioned heading (brackets optional for older entries).
+    """
     for line in (_root() / "CHANGELOG.md").read_text(encoding="utf-8").splitlines():
         if line.startswith("## "):
-            return line.removeprefix("## ").split(" - ", 1)[0].strip()
+            heading = line.removeprefix("## ").split(" - ", 1)[0].strip().strip("[]")
+            if heading.lower() != "unreleased":
+                return heading
     raise AssertionError("changelog version not found")
 
 
