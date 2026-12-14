@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from collections import Counter
 from pathlib import Path
 
 SUPPORTED_PYTHON_MIN = (3, 10)
@@ -401,6 +402,74 @@ def not_implemented(command_name: str) -> int:
     raise SystemExit(f"scripts/dev.py {command_name} is not implemented yet")
 
 
+CONTEXT_PROMPT_PATH = ".agents/prompts/refresh-context.md"
+CONTEXT_DIRNAME = ".planning/codebase"
+
+
+def _read_generated_from(path: Path) -> str | None:
+    """Return the ``generated_from`` front-matter value of a context file, if any."""
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return None
+    if not lines or lines[0].strip() != "---":
+        return None
+    for line in lines[1:]:
+        if line.strip() == "---":
+            break
+        if line.startswith("generated_from:"):
+            return line.split(":", 1)[1].strip()
+    return None
+
+
+def _git_text(root: Path, *args: str) -> str | None:
+    result = subprocess.run(
+        ["git", *args], cwd=root, capture_output=True, text=True, check=False
+    )
+    if result.returncode != 0:
+        return None
+    return result.stdout
+
+
+def context_refresh() -> int:
+    """Print the refresh meta-prompt plus per-file changes since generated_from."""
+    root = project_root()
+    prompt_path = root / CONTEXT_PROMPT_PATH
+    if not prompt_path.exists():
+        raise SystemExit(f"[context-refresh] missing prompt file: {CONTEXT_PROMPT_PATH}")
+    print(prompt_path.read_text(encoding="utf-8"))
+    print("\n===== CHANGES SINCE generated_from =====\n")
+    context_dir = root / CONTEXT_DIRNAME
+    for path in sorted(context_dir.glob("*.md")):
+        rel = path.relative_to(root).as_posix()
+        generated_from = _read_generated_from(path)
+        if not generated_from:
+            print(f"{rel}: no generated_from front matter")
+            continue
+        count = _git_text(root, "rev-list", "--count", f"{generated_from}..HEAD")
+        if count is None:
+            print(f"{rel}: generated_from {generated_from[:12]} is not available in this clone")
+            continue
+        changed = [
+            line
+            for line in (_git_text(root, "diff", "--name-only", f"{generated_from}..HEAD") or "").splitlines()
+            if line
+        ]
+        dirs = Counter(p.split("/", 1)[0] for p in changed)
+        print(
+            f"{rel}: generated_from {generated_from[:12]} "
+            f"({count.strip()} commits behind, {len(changed)} files changed)"
+        )
+        if dirs:
+            print("  changed dirs: " + ", ".join(f"{d}({n})" for d, n in dirs.most_common()))
+        log_lines = (_git_text(root, "log", "--oneline", f"{generated_from}..HEAD") or "").splitlines()
+        for line in log_lines[:20]:
+            print(f"  {line}")
+        if len(log_lines) > 20:
+            print(f"  ... ({len(log_lines) - 20} more commits)")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Project development helper commands")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -418,6 +487,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="Override the configured coverage threshold (use 0 only for baseline measurement)",
     )
     subparsers.add_parser("smoke", help="Run the project smoke lane")
+    subparsers.add_parser(
+        "context-refresh",
+        help="Print the agent-context refresh prompt plus changes since each file's generated_from",
+    )
     subparsers.add_parser("live", help="Run the live integration lane (pytest --run-live + release preflight)")
     lock_parser = subparsers.add_parser("lock", help="Manage committed lock files")
     lock_parser.add_argument("--check", action="store_true", help="Fail if the current-platform locks are missing or stale")
@@ -437,6 +510,8 @@ def main(argv: list[str] | None = None) -> int:
         return coverage(fail_under=args.fail_under)
     if args.command == "smoke":
         return smoke()
+    if args.command == "context-refresh":
+        return context_refresh()
     if args.command == "live":
         return live()
     if args.command == "lock":
