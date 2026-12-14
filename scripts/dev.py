@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -470,6 +471,148 @@ def context_refresh() -> int:
     return 0
 
 
+CONTEXT_STALE_COMMIT_THRESHOLD = 50
+_CONTEXT_PATH_EXTENSIONS = (".py", ".md", ".toml", ".yml", ".yaml", ".txt", ".cfg", ".ini", ".in")
+_CONTEXT_WALK_EXCLUDES = {
+    ".git",
+    ".venv",
+    ".worktrees",
+    "__pycache__",
+    "node_modules",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+}
+
+
+def _context_scan_files(root: Path) -> list[Path]:
+    files = [root / "AGENTS.md", root / "README.md"]
+    planning = root / ".planning"
+    if planning.is_dir():
+        files.extend(
+            path
+            for path in sorted(planning.rglob("*.md"))
+            if "archive" not in path.relative_to(planning).parts
+        )
+    return [path for path in files if path.is_file()]
+
+
+def _context_tree_names(root: Path) -> tuple[set[str], set[str]]:
+    basenames: set[str] = set()
+    dirnames: set[str] = set()
+    for _dirpath, children, filenames in os.walk(root):
+        children[:] = [name for name in children if name not in _CONTEXT_WALK_EXCLUDES]
+        dirnames.update(children)
+        basenames.update(filenames)
+    return basenames, dirnames
+
+
+def _context_code_spans(text: str) -> list[str]:
+    without_fences = re.sub(r"```.*?```", "", text, flags=re.S)
+    return re.findall(r"`([^`]+)`", without_fences)
+
+
+def _context_token_is_dead(token: str, root: Path, basenames: set[str], dirnames: set[str]) -> bool:
+    candidate = re.sub(r":\d+$", "", token.strip().strip(",;()"))
+    if (
+        not candidate
+        or " " in candidate
+        or "://" in candidate
+        or "*" in candidate
+        or candidate.startswith("/")
+        or any(char in candidate for char in "{}[]<>=")
+        or "YYYY" in candidate
+        or re.fullmatch(r"v?\d+(\.\d+)*", candidate)
+    ):
+        return False
+    if "/" in candidate:
+        if candidate.endswith("/"):
+            leaf = candidate.strip("/").rsplit("/", 1)[-1]
+            return not (root / candidate).is_dir() and leaf not in dirnames
+        last = candidate.rsplit("/", 1)[-1]
+        if "." not in last:
+            return False
+        if last.endswith(_CONTEXT_PATH_EXTENSIONS):
+            return not (root / candidate).exists()
+        head = candidate.rpartition(".")[0]
+        return not (root / f"{head}.py").exists()
+    if candidate.endswith(_CONTEXT_PATH_EXTENSIONS):
+        return candidate not in basenames
+    return False
+
+
+def _context_front_matter_sources(path: Path) -> list[str]:
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+    if not lines or lines[0].strip() != "---":
+        return []
+    for line in lines[1:]:
+        if line.strip() == "---":
+            break
+        if line.startswith("sources:"):
+            raw = line.split(":", 1)[1].strip().strip("[]")
+            return [item.strip().strip("'\"") for item in raw.split(",") if item.strip()]
+    return []
+
+
+def context_check() -> int:
+    """Fail on dead backticked paths in agent context files; warn on stale baselines.
+
+    Scans `AGENTS.md`, `README.md`, and `.planning/**/*.md` (excluding the
+    append-only archive). Dotted module references (`core/scoring.fit`)
+    resolve to their `.py` module; bare filenames resolve anywhere in the
+    tree. Staleness warnings (exit 0) fire when a generated file is more
+    than CONTEXT_STALE_COMMIT_THRESHOLD commits behind its
+    `generated_from` in a directory its sources cover.
+    """
+    root = project_root()
+    basenames, dirnames = _context_tree_names(root)
+    dead: list[tuple[str, str]] = []
+    files = _context_scan_files(root)
+    for path in files:
+        rel = path.relative_to(root).as_posix()
+        for token in _context_code_spans(path.read_text(encoding="utf-8", errors="ignore")):
+            if _context_token_is_dead(token, root, basenames, dirnames):
+                dead.append((rel, token.strip()))
+    warnings: list[str] = []
+    context_dir = root / CONTEXT_DIRNAME
+    if context_dir.is_dir():
+        for path in sorted(context_dir.glob("*.md")):
+            rel = path.relative_to(root).as_posix()
+            generated_from = _read_generated_from(path)
+            if not generated_from:
+                continue
+            count = _git_text(root, "rev-list", "--count", f"{generated_from}..HEAD")
+            if count is None:
+                warnings.append(f"{rel}: generated_from {generated_from[:12]} not available in this clone")
+                continue
+            behind = int(count.strip())
+            if behind <= CONTEXT_STALE_COMMIT_THRESHOLD:
+                continue
+            sources = _context_front_matter_sources(path)
+            source_tops = {source.split("/", 1)[0] for source in sources}
+            changed = (
+                _git_text(root, "diff", "--name-only", f"{generated_from}..HEAD") or ""
+            ).splitlines()
+            overlap = sorted(source_tops & {item.split("/", 1)[0] for item in changed if item})
+            if overlap:
+                warnings.append(
+                    f"{rel}: {behind} commits behind generated_from "
+                    f"in {', '.join(overlap)} (refresh due)"
+                )
+    for rel, token in dead:
+        print(f"DEAD {rel}: {token}")
+    for warning in warnings:
+        print(f"WARN {warning}")
+    if dead:
+        print(f"[context-check] {len(dead)} dead path(s) in {len(files)} scanned file(s)")
+        return 1
+    print(f"[context-check] ok ({len(files)} files scanned, {len(warnings)} warning(s))")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Project development helper commands")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -490,6 +633,10 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers.add_parser(
         "context-refresh",
         help="Print the agent-context refresh prompt plus changes since each file's generated_from",
+    )
+    subparsers.add_parser(
+        "context-check",
+        help="Fail on dead paths referenced by agent context files; warn on stale generated_from baselines",
     )
     subparsers.add_parser("live", help="Run the live integration lane (pytest --run-live + release preflight)")
     lock_parser = subparsers.add_parser("lock", help="Manage committed lock files")
@@ -512,6 +659,8 @@ def main(argv: list[str] | None = None) -> int:
         return smoke()
     if args.command == "context-refresh":
         return context_refresh()
+    if args.command == "context-check":
+        return context_check()
     if args.command == "live":
         return live()
     if args.command == "lock":

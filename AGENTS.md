@@ -22,6 +22,7 @@ python scripts/dev.py verify      # pytest + import smoke + ruff
 python scripts/dev.py coverage    # pytest with branch coverage gate
 python scripts/dev.py smoke       # cli/api/tui/download-manager smoke checks
 python scripts/dev.py lock        # regenerate locks (Python 3.12, per-OS)
+python scripts/dev.py context-check  # dead-path + staleness check for context files
 python scripts/dev.py live        # opt-in live integration lane
 ```
 
