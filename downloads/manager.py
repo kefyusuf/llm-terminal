@@ -8,6 +8,9 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
 from pathlib import Path
 
+from filelock import FileLock
+from filelock import Timeout as FileLockTimeout
+
 import config
 from downloads.backends import DownloadCancelled, download
 from downloads.download_manager import download_target_id
@@ -22,11 +25,30 @@ class DownloadManager:
     """
 
     def __init__(self, db_path=None, *, max_workers=None, models_dir=None, backend=None):
-        self.store = DownloadStore(db_path or config.settings.download_db_path)
+        resolved_db_path = Path(db_path or config.settings.download_db_path)
+        self.store = DownloadStore(resolved_db_path)
         self.models_dir = Path(models_dir or config.settings.hf_models_dir)
-        self.store.normalize_target_ids()
-        self.store.migrate_legacy_hf_commands()
-        self.store.recover_interrupted_jobs()
+        # Exclusive ownership of the download DB (#188): only the instance
+        # holding the lock file may recover jobs abandoned by a previous
+        # owner. A second live instance must never reset the first
+        # instance's queued/running jobs to "interrupted".
+        self._ownership_lock = FileLock(str(resolved_db_path) + ".lock")
+        self._owns_db = False
+        try:
+            self._ownership_lock.acquire(timeout=0)
+            self._owns_db = True
+        except FileLockTimeout:
+            self._owns_db = False
+        try:
+            self.store.normalize_target_ids()
+            self.store.migrate_legacy_hf_commands()
+            if self._owns_db:
+                self.store.recover_interrupted_jobs()
+        except BaseException:
+            if self._owns_db:
+                self._ownership_lock.release()
+                self._owns_db = False
+            raise
         self._lock = threading.RLock()
         self._closed = False
         self._jobs = {}
@@ -98,6 +120,7 @@ class DownloadManager:
                 "count": len(targets),
                 "has_duplicates": False,
                 "worker_alive": not self._closed,
+                "owns_download_db": self._owns_db,
             }
 
     def _run(self, target, cancel):
@@ -169,6 +192,9 @@ class DownloadManager:
             for event in self._jobs.values():
                 event.set()
         self._executor.shutdown(wait=True)
+        if self._owns_db:
+            self._ownership_lock.release()
+            self._owns_db = False
 
 
 def run_smoke_check():
