@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import json
-import sqlite3
 import threading
 import time
 from contextlib import contextmanager
 from pathlib import Path
 
 from core.artifacts import bound_artifact_metadata
+from core.sqlite_utils import connect_sqlite
 
 from .download_manager import build_download_command, download_target_id
 from .preflight import plan_hf_download
@@ -36,8 +36,7 @@ class DownloadStore:
 
     @contextmanager
     def _connect(self):
-        conn = sqlite3.connect(self.db_path, check_same_thread=False)
-        conn.row_factory = sqlite3.Row
+        conn = connect_sqlite(self.db_path)
         try:
             with conn:
                 yield conn
