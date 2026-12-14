@@ -4,8 +4,10 @@ from pathlib import Path
 from typing import Literal
 
 from platformdirs import user_data_path
-from pydantic import AliasChoices, Field
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from core.endpoint_url import validate_http_base_url
 
 APP_NAME = "ai-model-explorer"
 
@@ -78,6 +80,11 @@ class Settings(BaseSettings):
     ollama_search_limit: int = 20
     ollama_api_base: str = "http://localhost:11434"
     ollama_timeout: int = 5
+
+    @field_validator("ollama_api_base")
+    @classmethod
+    def _validate_ollama_api_base(cls, value: str) -> str:
+        return validate_http_base_url(value, name="Ollama API base")
 
     # Download settings
     download_db_path: Path = Field(default_factory=_default_download_db_path)

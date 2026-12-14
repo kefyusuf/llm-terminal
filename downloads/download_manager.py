@@ -1,6 +1,8 @@
 import re
 from pathlib import Path
 
+from downloads.download_lifecycle import is_valid_ollama_model_name
+
 
 def validate_hf_target_file(filename):
     """Require an unambiguous relative Hub filename on every supported OS."""
@@ -81,6 +83,8 @@ def build_download_command(model):
         model_name = model.get("name")
         if not model_name:
             raise ValueError("missing Ollama model name")
+        if not is_valid_ollama_model_name(model_name):
+            raise ValueError("invalid Ollama model name")
         return ["ollama", "pull", model_name]
 
     raise ValueError(f"unsupported source: {source}")

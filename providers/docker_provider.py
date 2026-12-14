@@ -11,6 +11,7 @@ from typing import Any
 
 from requests.exceptions import RequestException, Timeout
 
+from core.endpoint_url import validate_http_base_url
 from core.errors import ProviderError
 from core.http_client import get_session
 from core.scoring import enrich_result_with_scores
@@ -35,7 +36,10 @@ class DockerProvider(BaseProvider):
     default_host = "http://localhost:12434"
 
     def __init__(self):
-        self.host = os.environ.get("DOCKER_MODEL_RUNNER_HOST", self.default_host)
+        self.host = validate_http_base_url(
+            os.environ.get("DOCKER_MODEL_RUNNER_HOST", self.default_host),
+            name="Docker Model Runner host",
+        )
 
     @staticmethod
     def _parse_model_ids(data: Any) -> list[str]:
