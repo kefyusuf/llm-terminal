@@ -224,7 +224,7 @@ python -m api_server --port 9000
 | Variable | Default | Description |
 |---|---|---|
 | `AIMODEL_HF_TOKEN` | - | Canonical Hugging Face read-only token; standard `HF_TOKEN` is accepted as fallback |
-| `AIMODEL_HF_MODELS_DIR` | OS-specific user-data `models/` | Hugging Face model download directory |
+| `AIMODEL_HF_MODELS_DIR` | OS-specific user-data `models` directory | Hugging Face model download directory |
 | `AIMODEL_DOWNLOAD_MAX_WORKERS` | `2` | Parallel download worker count |
 | `AIMODEL_HF_SEARCH_LIMIT` | `15` | Hugging Face results per page |
 | `AIMODEL_HF_SEARCH_MAX_PAGES` | `10` | Maximum Hugging Face pages |

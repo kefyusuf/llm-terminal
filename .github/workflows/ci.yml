@@ -175,6 +175,23 @@ jobs:
           -r requirements/requirements-linux.txt
           -r requirements/requirements-dev-linux.txt
 
+  context:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Check agent context files
+        run: python scripts/dev.py context-check
+
   smoke:
     strategy:
       fail-fast: false

@@ -6,7 +6,7 @@ default); do not reconstruct it here.
 
 ## Baseline
 
-- Main revision: `06999f96fa592af2ec183a4beb39713ef493b70d` (#228)
+- Main revision: `cfc1c04cd481d5c5eb7df083058444ffcef63680` (#219)
 - Date: 2026-12-15
 
 ## House rules
@@ -17,13 +17,12 @@ default); do not reconstruct it here.
   (monthly files under `.planning/archive/`).
 - Agent context entry point and file ownership: `AGENTS.md`.
   Generated context schema: `.agents/prompts/refresh-context.md`;
-  drift report: `python scripts/dev.py context-refresh`.
+  drift report: `python scripts/dev.py context-refresh`; gate: `python scripts/dev.py context-check`.
 
 ## Open work
 
-- #219 (this change): meta-prompt, `context-refresh`, regenerated
-  lowercase codebase context files. Next after it: #218
-  `context-check` CI gate.
+- #218 (this change): `context-check` dead-path/staleness gate in CI.
+  Next after it: #188(a) SQLite hygiene.
 - #187 secret hygiene follow-up (`SecretStr` + redaction).
 - #188 concurrency residuals (SQLite WAL/timeouts, manager cleanup,
   cache/session locking, multi-instance recovery guard).
@@ -35,7 +34,7 @@ default); do not reconstruct it here.
 - #197 remaining major migrations (psutil, nvidia-ml-py,
   huggingface_hub, textual last; rich done).
 
-Recently completed: #189/#192/#198/#200 closed, #217/#220 merged,
+Recently completed: #189/#192/#198/#200/#217/#219/#220 closed,
 #222/#224/#225/#228 merged, `v1.0.1` tagged, pip majors #211–#215
 merged with natively regenerated locks (#216/#223 closed superseded).
 
@@ -52,5 +51,5 @@ merged with natively regenerated locks (#216/#223 closed superseded).
 
 ## Next step
 
-After #219 merges, implement #218 (`context-check` + CI job), then
-#188(a) SQLite hygiene as the next code PR.
+After #218 merges, implement #188(a): WAL + `busy_timeout` in both
+SQLite stores and fetch-inside-lock in `core/cache_db.py`.
