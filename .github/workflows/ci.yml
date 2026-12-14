@@ -27,7 +27,10 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        python-version: ["3.12", "3.14"]
+        # 3.10 is covered by package.yml installation jobs (wheel/sdist via
+        # pyproject markers); the committed locks are generated on Python
+        # 3.12 and pin filelock>=3.11, so verify starts at 3.11.
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
