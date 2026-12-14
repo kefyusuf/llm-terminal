@@ -19,7 +19,7 @@ colorama==0.4.6
     #   click
     #   loguru
     #   tqdm
-filelock==3.29.0
+filelock==4.3.0
     # via huggingface-hub
 fsspec==2026.4.0
     # via huggingface-hub
