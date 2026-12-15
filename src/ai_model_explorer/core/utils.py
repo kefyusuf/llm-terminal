@@ -66,14 +66,22 @@ class FitAssessment(NamedTuple):
 
 
 def fit_assessment(size_gb, specs) -> FitAssessment:
-    """Assess whether a model of *size_gb* fits the hardware in *specs* (plain values)."""
+    """Assess whether a model of *size_gb* fits the hardware in *specs* (plain values).
+
+    Missing spec keys are treated as zero/unknown hardware (the
+    ``specs_for_search`` placeholder semantics), yielding ``no-fit``
+    instead of raising for partial spec dicts.
+    """
     buffer = 1.0  # Reduced from 1.5GB for more accurate fit
     req = size_gb + buffer
-    if specs["has_gpu"] and specs["vram_free"] >= req:
+    has_gpu = bool(specs.get("has_gpu"))
+    vram_free = float(specs.get("vram_free") or 0.0)
+    ram_free = float(specs.get("ram_free") or 0.0)
+    if has_gpu and vram_free >= req:
         return FitAssessment("perfect", "GPU", "VRAM")
-    if specs["has_gpu"] and (specs["vram_free"] + specs["ram_free"]) >= req:
+    if has_gpu and (vram_free + ram_free) >= req:
         return FitAssessment("partial", "GPU+CPU", "VRAM+RAM")
-    if specs["ram_free"] >= req:
+    if ram_free >= req:
         return FitAssessment("slow", "CPU", "RAM")
     return FitAssessment("no-fit", "-", "Insufficient")
 
