@@ -22,7 +22,7 @@ default); do not reconstruct it here.
 ## Open work
 
 - #194 (final judgment call): unify the TUI streaming orchestrator
-  behind `search/search_service.py`, or accept the documented
+  behind `src/ai_model_explorer/search/search_service.py`, or accept the documented
   two-layer split (orchestrator for TUI streaming/cancellation,
   service for CLI/REST). Everything else from the December audits is
   merged: #187, #188, #189, #191, #192, #193, #197, #198, #200,

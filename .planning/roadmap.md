@@ -13,7 +13,7 @@ merges so completed work never reads as an active TODO
 
 | Issue | Next step |
 |---|---|
-| #194 | Decide whether the TUI streaming orchestrator should delegate to `search/search_service.py` (CLI/REST already do) or keep the documented two-layer split; legacy markup fields remain for compatibility |
+| #194 | Decide whether the TUI streaming orchestrator should delegate to `src/ai_model_explorer/search/search_service.py` (CLI/REST already do) or keep the documented two-layer split; legacy markup fields remain for compatibility |
 
 No other tracked issues are open. New work starts as a GitHub issue with
 acceptance criteria, then lands as small PRs with exact-head CI evidence.
@@ -34,8 +34,8 @@ Implemented and verified; do not re-open as generic tasks:
 
 - Modular TUI controllers sharing one search-results state; Textual-independent `SearchOrchestrator` with bounded workers and cancellation polling.
 - Provider capability metadata as the authority for search, pagination, installed-list, and download behavior; structured `ProviderError` diagnostics preserved through orchestration. All five providers inherit `BaseProvider` (#239).
-- Shared search service (`search/search_service.py`) for CLI and REST: provider dispatch, use-case/min-fit filters, score sorting, structured-error forwarding (#247). Decomposition of orchestrator/provider search functions (#252).
-- Shared pooled `requests.Session` per thread (`core/http_client.py`) with retry/backoff; metadata cache on lock-guarded shared SQLite connection with WAL + busy timeout and fetch-under-lock reads (#231, #232).
+- Shared search service (`src/ai_model_explorer/search/search_service.py`) for CLI and REST: provider dispatch, use-case/min-fit filters, score sorting, structured-error forwarding (#247). Decomposition of orchestrator/provider search functions (#252).
+- Shared pooled `requests.Session` per thread (`src/ai_model_explorer/core/http_client.py`) with retry/backoff; metadata cache on lock-guarded shared SQLite connection with WAL + busy timeout and fetch-under-lock reads (#231, #232).
 - In-process download manager: bounded thread pool, per-job cancellation, exclusive DB ownership for recovery, lock-free I/O paths, abortable Ollama streams, etag-scoped resumable HF partials with SHA-256 verification (#231–#233, #250).
 - Endpoint URL validation, Ollama command quoting/name validation, localhost API host checking, credential-free diagnostics probes, SecretStr HF token storage, and secret redaction in logs/failure details (#201–#209, #228, #240).
 - TUI hardening (#234–#237): worker-flag guards and registry locking, captured search page, startup Ollama race fix, CSS-variable theming applied at startup with clean cycling, modal Escape/80x24/WCAG-AA fixes, idle poll gate, off-UI-thread download actions and clipboard copy.
