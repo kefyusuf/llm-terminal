@@ -261,6 +261,108 @@ def _list_hf_models_with_retry(api, timeout=_HF_LIST_TIMEOUT_SECONDS, **kwargs):
     raise RuntimeError("Hugging Face retry loop exhausted unexpectedly")
 
 
+def _fetch_hf_window(query, hf_token, offset, window_size, record_error):
+    """Fetch one raw-results window from Hugging Face, recording failures.
+
+    Returns the sliced window, or None when the request failed (the error
+    has already been recorded via *record_error*).
+    """
+    try:
+        api = HfApi(token=hf_token) if hf_token else HfApi()
+        raw_models = _list_hf_models_with_retry(
+            api,
+            search=query,
+            sort="downloads",
+            limit=offset + window_size,
+            filter="gguf",
+            expand=["likes", "siblings", "downloads", "sha", "cardData"],
+        )
+        return raw_models[offset : offset + window_size]
+    except HfHubHTTPError as exc:
+        status = _get_status_code(exc)
+        retry_after = _get_retry_after_seconds(exc)
+        record_error(
+            _format_hf_http_error(exc),
+            code="rate_limited" if status == 429 else "http_error",
+            retryable=_is_retryable_hf_http_error(exc),
+            status_code=status,
+            retry_after_seconds=float(retry_after) if retry_after is not None else None,
+        )
+        return None
+    except RequestException as exc:
+        record_error(f"Hugging Face search failed: {exc}", code="transport_error", retryable=True)
+        return None
+    except ValueError as exc:
+        record_error(f"Hugging Face search failed: {exc}", code="search_error", retryable=False)
+        return None
+    except OSError as exc:
+        record_error(f"Hugging Face search failed: {exc}", code="transport_error", retryable=True)
+        return None
+
+
+def _hf_model_to_result(model, specs, hf_lists_installed, found_keys):
+    """Convert one raw HF model object to a result dict (None when duplicate)."""
+    repo_id = _repo_id_from_model(model)
+    if not repo_id:
+        raise ValueError("missing model repository id")
+
+    publisher = repo_id.split("/")[0]
+    provider = publisher[:15]
+    name = repo_id.split("/")[-1]
+    unique_key = f"Hugging Face:{repo_id.lower()}"
+    if unique_key in found_keys:
+        return None
+    found_keys.add(unique_key)
+
+    params = extract_params(name)
+    use_case = determine_use_case(name)
+    use_case_key = determine_use_case_key(name)
+    likes = getattr(model, "likes", 0)
+    downloads = int(getattr(model, "downloads", 0) or 0)
+    is_hidden_gem, gem_score = classify_hidden_gem(downloads, likes)
+    score_str = f"[red]❤️ {format_likes(likes)}[/red]" if likes > 0 else "[grey50]-[/grey50]"
+    if is_hidden_gem:
+        score_str = f"{score_str} [yellow]💎[/yellow]"
+
+    quant = infer_quant_from_name(name, default="GGUF")
+    size = estimate_model_size_gb(name)
+    siblings = getattr(model, "siblings", None) or []
+    target = _select_preferred_gguf(siblings)
+
+    if target:
+        quant = quant_from_gguf_filename(target)
+
+    fit_str, mode_str, _ = calculate_fit(size, specs)
+    assessment = fit_assessment(size, specs)
+    return {
+        "inst": "[grey37]-[/grey37]" if hf_lists_installed else "[grey37]N/A[/grey37]",
+        "source": "Hugging Face",
+        "provider": provider,
+        "publisher": publisher,
+        "id": repo_id,
+        "name": name,
+        "params": params,
+        "use_case": use_case,
+        "use_case_key": use_case_key,
+        "score": score_str,
+        "likes": likes,
+        "downloads": downloads,
+        "is_hidden_gem": is_hidden_gem,
+        "gem_score": gem_score,
+        "quant": quant,
+        "target_file": target,
+        "artifact_metadata": hf_artifact_metadata(repo_id, target, model),
+        "resolved_revision": getattr(model, "sha", None),
+        "size_source": "estimated",
+        "mode": mode_str,
+        "fit": fit_str,
+        "fit_level": assessment.level,
+        "mode_label": assessment.mode,
+        "size": f"~{size:.1f} GB",
+        "_size_gb": size,
+    }
+
+
 def search_hf_models(
     query,
     specs,
@@ -333,40 +435,8 @@ def search_hf_models(
             return results, errors, has_more_pages
         return results, errors
 
-    try:
-        api = HfApi(token=hf_token) if hf_token else HfApi()
-        raw_models = _list_hf_models_with_retry(
-            api,
-            search=query,
-            sort="downloads",
-            limit=offset + window_size,
-            filter="gguf",
-            expand=["likes", "siblings", "downloads", "sha", "cardData"],
-        )
-        raw_window = raw_models[offset : offset + window_size]
-    except HfHubHTTPError as exc:
-        status = _get_status_code(exc)
-        retry_after = _get_retry_after_seconds(exc)
-        message = _format_hf_http_error(exc)
-        _record_error(
-            message,
-            code="rate_limited" if status == 429 else "http_error",
-            retryable=_is_retryable_hf_http_error(exc),
-            status_code=status,
-            retry_after_seconds=float(retry_after) if retry_after is not None else None,
-        )
-        return _return()
-    except RequestException as exc:
-        message = f"Hugging Face search failed: {exc}"
-        _record_error(message, code="transport_error", retryable=True)
-        return _return()
-    except ValueError as exc:
-        message = f"Hugging Face search failed: {exc}"
-        _record_error(message, code="search_error", retryable=False)
-        return _return()
-    except OSError as exc:
-        message = f"Hugging Face search failed: {exc}"
-        _record_error(message, code="transport_error", retryable=True)
+    raw_window = _fetch_hf_window(query, hf_token, offset, window_size, _record_error)
+    if raw_window is None:
         return _return()
 
     has_more_pages = len(raw_window) > limit
@@ -376,68 +446,9 @@ def search_hf_models(
 
     for model in page_models:
         try:
-            repo_id = _repo_id_from_model(model)
-            if not repo_id:
-                raise ValueError("missing model repository id")
-
-            publisher = repo_id.split("/")[0]
-            provider = publisher[:15]
-            name = repo_id.split("/")[-1]
-            unique_key = f"Hugging Face:{repo_id.lower()}"
-            if unique_key in found_keys:
+            result_dict = _hf_model_to_result(model, specs, hf_lists_installed, found_keys)
+            if result_dict is None:
                 continue
-            found_keys.add(unique_key)
-
-            params = extract_params(name)
-            use_case = determine_use_case(name)
-            use_case_key = determine_use_case_key(name)
-            likes = getattr(model, "likes", 0)
-            downloads = int(getattr(model, "downloads", 0) or 0)
-            is_hidden_gem, gem_score = classify_hidden_gem(downloads, likes)
-            score_str = f"[red]❤️ {format_likes(likes)}[/red]" if likes > 0 else "[grey50]-[/grey50]"
-            if is_hidden_gem:
-                score_str = f"{score_str} [yellow]💎[/yellow]"
-
-            quant = infer_quant_from_name(name, default="GGUF")
-            size = estimate_model_size_gb(name)
-            siblings = getattr(model, "siblings", None) or []
-            target = _select_preferred_gguf(siblings)
-
-            if target:
-                quant = quant_from_gguf_filename(target)
-
-            fit_str, mode_str, _ = calculate_fit(size, specs)
-
-            assessment = fit_assessment(size, specs)
-            result_dict = {
-                "inst": "[grey37]-[/grey37]"
-                if hf_lists_installed
-                else "[grey37]N/A[/grey37]",
-                "source": "Hugging Face",
-                "provider": provider,
-                "publisher": publisher,
-                "id": repo_id,
-                "name": name,
-                "params": params,
-                "use_case": use_case,
-                "use_case_key": use_case_key,
-                "score": score_str,
-                "likes": likes,
-                "downloads": downloads,
-                "is_hidden_gem": is_hidden_gem,
-                "gem_score": gem_score,
-                "quant": quant,
-                "target_file": target,
-                "artifact_metadata": hf_artifact_metadata(repo_id, target, model),
-                "resolved_revision": getattr(model, "sha", None),
-                "size_source": "estimated",
-                "mode": mode_str,
-                "fit": fit_str,
-                "fit_level": assessment.level,
-                "mode_label": assessment.mode,
-                "size": f"~{size:.1f} GB",
-                "_size_gb": size,
-            }
             enrich_result_with_scores(result_dict, specs)
             results.append(result_dict)
         except (

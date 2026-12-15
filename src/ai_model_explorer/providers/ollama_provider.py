@@ -346,6 +346,148 @@ def get_ollama_model_metadata(model_name):
     return metadata
 
 
+def _fetch_ollama_search_html(query, record_error):
+    """Fetch the Ollama registry search page; None when the status is an error.
+
+    Transport exceptions propagate to the caller's handlers; HTTP status
+    failures are recorded here and reported by returning None.
+    """
+    # Ollama doesn't support page-based pagination via URL
+    # Always fetch from page 1 and get all results
+    url = f"https://ollama.com/search?{urlencode({'q': query})}"
+    headers = {"User-Agent": "Mozilla/5.0"}
+    response = get_session().get(
+        url,
+        headers=headers,
+        timeout=config.settings.ollama_timeout,
+        stream=True,
+        allow_redirects=False,
+    )
+
+    if response.status_code == 429:
+        retry_after = _retry_after_from_response(response)
+        if retry_after is not None:
+            message = f"Ollama registry rate-limited (429). Retry in {retry_after}s."
+        else:
+            message = "Ollama registry rate-limited (429). Retry shortly."
+        record_error(
+            message,
+            code="rate_limited",
+            retryable=True,
+            status_code=429,
+            retry_after_seconds=float(retry_after) if retry_after is not None else None,
+        )
+        return None
+    if response.status_code >= 500:
+        record_error(
+            f"Ollama registry unavailable (HTTP {response.status_code}).",
+            code="http_error",
+            retryable=True,
+            status_code=response.status_code,
+        )
+        return None
+    if response.status_code != 200:
+        record_error(
+            f"Ollama registry request failed (HTTP {response.status_code}).",
+            code="http_error",
+            retryable=False,
+            status_code=response.status_code,
+        )
+        return None
+
+    return _bounded_response_text(response)
+
+
+def _extract_ollama_candidates(html_text, found_keys, page_size):
+    """Extract validated (anchor, model_name) candidates from a search page.
+
+    Returns the page-sized candidate list plus the page's plain text
+    (for the empty-results shape check).
+    """
+    soup = BeautifulSoup(html_text, "html.parser")
+    candidates = []
+    for anchor in soup.find_all("a", href=True):
+        href = anchor.get("href")
+        if not isinstance(href, str):
+            continue
+        if not href.startswith("/library/") or "/blog/" in href or "/tags" in href:
+            continue
+
+        model_name = href.removeprefix("/library/").strip()
+        if not is_valid_ollama_model_name(model_name):
+            continue
+        unique_key = f"Ollama:{model_name}"
+        if unique_key in found_keys:
+            continue
+        found_keys.add(unique_key)
+
+        candidates.append((anchor, model_name))
+
+    # Only page_size results are returned, so fetch detail pages for those alone.
+    return candidates[: max(page_size, 0)], soup.get_text(" ", strip=True)
+
+
+def _ollama_candidate_result(anchor, model_name, metadata, specs, local_models):
+    """Build one Ollama result dict from its search anchor and detail metadata."""
+    full_text = anchor.get_text(" ", strip=True)
+    pulls = re.search(r"(\d+(?:\.\d+)?[KM]?)\s*Pulls", full_text, re.IGNORECASE)
+    if not pulls:
+        parent = anchor.find_parent("li")
+        if parent:
+            pulls = re.search(
+                r"(\d+(?:\.\d+)?[KM]?)\s*Pulls",
+                parent.get_text(" ", strip=True),
+                re.IGNORECASE,
+            )
+
+    score_str = f"[cyan]📥 {pulls.group(1)}[/cyan]" if pulls else "[grey50]-[/grey50]"
+    params = extract_params(model_name)
+    inst = "[green]✔[/green]" if model_name.lower() in local_models else "[grey37]-[/grey37]"
+    use_case = determine_use_case(model_name)
+    use_case_key = determine_use_case_key(model_name)
+    size_gb = estimate_model_size_gb(model_name)
+    quant = infer_quant_from_name(model_name, default="GGUF")
+    size_source = "estimated"
+
+    if metadata and metadata.get("size_gb"):
+        size_gb = metadata["size_gb"]
+        size_source = "exact"
+        quant = metadata.get("quant", quant)
+        meta_params = metadata.get("params", "-")
+        if params == "-" and meta_params != "-":
+            params = meta_params
+
+    fit_str, mode_str, _ = calculate_fit(size_gb, specs)
+    assessment = fit_assessment(size_gb, specs)
+
+    result_dict = {
+        "inst": inst,
+        "source": "Ollama",
+        "provider": "Ollama Registry",
+        "publisher": "ollama",
+        "id": model_name,
+        "name": model_name,
+        "params": params,
+        "use_case": use_case,
+        "use_case_key": use_case_key,
+        "score": score_str,
+        "likes": 0,
+        "downloads": 0,
+        "is_hidden_gem": False,
+        "gem_score": 0.0,
+        "quant": quant,
+        "size_source": size_source,
+        "mode": mode_str,
+        "fit": fit_str,
+        "fit_level": assessment.level,
+        "mode_label": assessment.mode,
+        "size": (f"{size_gb:.1f} GB" if size_source == "exact" else f"~{size_gb:.1f} GB"),
+        "_size_gb": size_gb,
+    }
+    enrich_result_with_scores(result_dict, specs)
+    return result_dict
+
+
 def search_ollama_models(
     query,
     specs,
@@ -374,7 +516,6 @@ def search_ollama_models(
     results = []
     errors = []
     found_keys = set()
-    html_text = ""
 
     def _record_error(
         message,
@@ -399,140 +540,22 @@ def search_ollama_models(
             )
 
     try:
-        # Ollama doesn't support page-based pagination via URL
-        # Always fetch from page 1 and get all results
-        url = f"https://ollama.com/search?{urlencode({'q': query})}"
-        headers = {"User-Agent": "Mozilla/5.0"}
-        response = get_session().get(
-            url,
-            headers=headers,
-            timeout=config.settings.ollama_timeout,
-            stream=True,
-            allow_redirects=False,
-        )
-
-        if response.status_code == 429:
-            retry_after = _retry_after_from_response(response)
-            if retry_after is not None:
-                message = f"Ollama registry rate-limited (429). Retry in {retry_after}s."
-            else:
-                message = "Ollama registry rate-limited (429). Retry shortly."
-            _record_error(
-                message,
-                code="rate_limited",
-                retryable=True,
-                status_code=429,
-                retry_after_seconds=float(retry_after) if retry_after is not None else None,
-            )
-            return results, errors, False
-        if response.status_code >= 500:
-            message = f"Ollama registry unavailable (HTTP {response.status_code})."
-            _record_error(
-                message,
-                code="http_error",
-                retryable=True,
-                status_code=response.status_code,
-            )
-            return results, errors, False
-        if response.status_code != 200:
-            message = f"Ollama registry request failed (HTTP {response.status_code})."
-            _record_error(
-                message,
-                code="http_error",
-                retryable=False,
-                status_code=response.status_code,
-            )
+        html_text = _fetch_ollama_search_html(query, _record_error)
+        if html_text is None:
             return results, errors, False
 
-        html_text = _bounded_response_text(response)
-        soup = BeautifulSoup(html_text, "html.parser")
-        candidates = []
-        for anchor in soup.find_all("a", href=True):
-            href = anchor.get("href")
-            if not isinstance(href, str):
-                continue
-            if not href.startswith("/library/") or "/blog/" in href or "/tags" in href:
-                continue
-
-            model_name = href.removeprefix("/library/").strip()
-            if not is_valid_ollama_model_name(model_name):
-                continue
-            unique_key = f"Ollama:{model_name}"
-            if unique_key in found_keys:
-                continue
-            found_keys.add(unique_key)
-
-            candidates.append((anchor, model_name))
-
-        # Only page_size results are returned, so fetch detail pages for those alone.
-        candidates = candidates[: max(page_size, 0)]
+        candidates, page_text = _extract_ollama_candidates(html_text, found_keys, page_size)
 
         with _metadata_batch([name for _, name in candidates]) as metadata_results:
             for (anchor, model_name), metadata in zip(candidates, metadata_results, strict=True):
-                full_text = anchor.get_text(" ", strip=True)
-                pulls = re.search(r"(\d+(?:\.\d+)?[KM]?)\s*Pulls", full_text, re.IGNORECASE)
-                if not pulls:
-                    parent = anchor.find_parent("li")
-                    if parent:
-                        pulls = re.search(
-                            r"(\d+(?:\.\d+)?[KM]?)\s*Pulls",
-                            parent.get_text(" ", strip=True),
-                            re.IGNORECASE,
-                        )
-
-                score_str = f"[cyan]📥 {pulls.group(1)}[/cyan]" if pulls else "[grey50]-[/grey50]"
-                params = extract_params(model_name)
-                inst = (
-                    "[green]✔[/green]" if model_name.lower() in local_models else "[grey37]-[/grey37]"
+                result_dict = _ollama_candidate_result(
+                    anchor, model_name, metadata, specs, local_models
                 )
-                use_case = determine_use_case(model_name)
-                use_case_key = determine_use_case_key(model_name)
-                size_gb = estimate_model_size_gb(model_name)
-                quant = infer_quant_from_name(model_name, default="GGUF")
-                size_source = "estimated"
-
-                if metadata and metadata.get("size_gb"):
-                    size_gb = metadata["size_gb"]
-                    size_source = "exact"
-                    quant = metadata.get("quant", quant)
-                    meta_params = metadata.get("params", "-")
-                    if params == "-" and meta_params != "-":
-                        params = meta_params
-
-                fit_str, mode_str, _ = calculate_fit(size_gb, specs)
-
-                assessment = fit_assessment(size_gb, specs)
-
-                result_dict = {
-                    "inst": inst,
-                    "source": "Ollama",
-                    "provider": "Ollama Registry",
-                    "publisher": "ollama",
-                    "id": model_name,
-                    "name": model_name,
-                    "params": params,
-                    "use_case": use_case,
-                    "use_case_key": use_case_key,
-                    "score": score_str,
-                    "likes": 0,
-                    "downloads": 0,
-                    "is_hidden_gem": False,
-                    "gem_score": 0.0,
-                    "quant": quant,
-                    "size_source": size_source,
-                    "mode": mode_str,
-                    "fit": fit_str,
-                    "fit_level": assessment.level,
-                    "mode_label": assessment.mode,
-                    "size": (f"{size_gb:.1f} GB" if size_source == "exact" else f"~{size_gb:.1f} GB"),
-                    "_size_gb": size_gb,
-                }
-                enrich_result_with_scores(result_dict, specs)
                 results.append(result_dict)
                 if _on_results is not None and 0 < len(results) <= page_size:
                     _on_results(deepcopy(results))
 
-        if not results and "No models found." not in soup.get_text(" ", strip=True):
+        if not results and "No models found." not in page_text:
             _record_error(
                 "Ollama registry parse failed: unsupported search page shape.",
                 code="parse_error",

@@ -116,6 +116,124 @@ class SearchOrchestrator:
         self.cancel_check = cancel_check
         self.on_results = on_results
 
+    # -- provider tasks -------------------------------------------------
+
+    def _search_ollama_task(
+        self, search_id, query, specs, providers, page, page_size, ollama_page_size
+    ) -> SearchResult:
+        if self.cancel_check():
+            return SearchResult.empty()
+        self.on_progress(search_id, "Fetching Ollama data...")
+        options = {}
+        if self.on_results is not None and providers == ["ollama"]:
+            def publish(results):
+                if not self.cancel_check():
+                    self.on_results(search_id, results)
+
+            options["on_results"] = publish
+        return self.ollama_provider.search_with_installed(
+            query, specs, limit=ollama_page_size or page_size, page=page, **options
+        )
+
+    def _search_hf_task(self, search_id, query, specs, page, page_size, hf_token) -> SearchResult:
+        if self.cancel_check():
+            return SearchResult.empty()
+        self.on_progress(search_id, "Fetching Hugging Face data...")
+        return self.hf_provider.search(query, specs, limit=page_size, page=page, hf_token=hf_token)
+
+    def _search_extra_task(self, slug, search_id, query, specs, page_size) -> SearchResult:
+        if self.cancel_check():
+            return SearchResult.empty()
+        for provider_cls in get_all_provider_classes():
+            if provider_cls.slug == slug:
+                self.on_progress(search_id, f"Fetching {provider_cls.display_name} data...")
+                instance = provider_cls()
+                if instance.detect():
+                    return instance.search(query, specs, limit=page_size)
+                message = f"{slug} not reachable"
+                return SearchResult(
+                    errors=[message],
+                    structured_errors=[self._structured_failure(slug, "unavailable", message)],
+                )
+        return SearchResult.empty()
+
+    @staticmethod
+    def _structured_failure(provider: str, code: str, message: str) -> ProviderError:
+        """Build a conservative diagnostic for an orchestrator-owned failure."""
+        return ProviderError(provider=provider, code=code, message=message, retryable=False)
+
+    @staticmethod
+    def _failure_message(label: str) -> str:
+        return {
+            "ollama": "Ollama search failed",
+            "huggingface": "HuggingFace search failed",
+        }.get(label, f"{label} search failed")
+
+    @staticmethod
+    def _merge_bucket(buckets: dict[str, SearchResult], label: str, result: SearchResult) -> None:
+        """Merge one completed provider result into the accumulators.
+
+        Ollama/HF buckets are replaced (single task each); extra providers
+        extend one shared bucket in completion order.
+        """
+        if label in ("ollama", "huggingface"):
+            buckets[label] = result
+            return
+        accumulated = buckets.setdefault("__extra__", SearchResult())
+        accumulated.results.extend(result.results)
+        accumulated.errors.extend(result.errors)
+        accumulated.structured_errors.extend(result.structured_errors)
+
+    def _collect_completed(self, done, futures, buckets, page_flags) -> None:
+        """Merge every completed future into *buckets* (failures become diagnostics)."""
+        for future in done:
+            label = futures[future]
+            try:
+                result: SearchResult = future.result()
+            except Exception:
+                message = self._failure_message(label)
+                failure = SearchResult(
+                    errors=[message],
+                    structured_errors=[
+                        self._structured_failure(label, "provider_error", message)
+                    ],
+                )
+                self._merge_bucket(buckets, label, failure)
+                continue
+            page_flags[label] = result.has_more_pages
+            self._merge_bucket(buckets, label, result)
+
+    @staticmethod
+    def _build_outcome(buckets, providers, page_flags, *, cancelled) -> SearchOutcome:
+        ollama = buckets.get("ollama", SearchResult.empty())
+        hf = buckets.get("huggingface", SearchResult.empty())
+        extra = buckets.get("__extra__", SearchResult.empty())
+        results = ollama.results + hf.results + extra.results
+        errors = ollama.errors + hf.errors + extra.errors
+        structured_errors = (
+            ollama.structured_errors + hf.structured_errors + extra.structured_errors
+        )
+        if cancelled:
+            return SearchOutcome(
+                results=results,
+                errors=errors,
+                result_count=len(results),
+                providers=list(providers),
+                cancelled=True,
+                structured_errors=structured_errors,
+            )
+        provider_has_more_pages = (
+            page_flags.get(providers[0], False) if len(providers) == 1 else False
+        )
+        return SearchOutcome(
+            results=results,
+            errors=errors,
+            has_more_pages=has_more_pages_for_results(providers, provider_has_more_pages),
+            result_count=len(results),
+            providers=list(providers),
+            structured_errors=structured_errors,
+        )
+
     def search(
         self,
         *,
@@ -141,160 +259,50 @@ class SearchOrchestrator:
             return SearchOutcome(providers=list(providers), cancelled=True)
 
         specs = self.monitor.get_specs()
-
-        ollama_results: list[dict] = []
-        ollama_errors: list[str] = []
-        ollama_structured_errors: list[ProviderError] = []
-        hf_results: list[dict] = []
-        hf_errors: list[str] = []
-        hf_structured_errors: list[ProviderError] = []
-        extra_results: list[dict] = []
-        extra_errors: list[str] = []
-        extra_structured_errors: list[ProviderError] = []
+        buckets: dict[str, SearchResult] = {}
         provider_page_flags: dict[str, bool] = {}
-
-        def _structured_failure(provider: str, code: str, message: str) -> ProviderError:
-            """Build a conservative diagnostic for an orchestrator-owned failure."""
-            return ProviderError(provider=provider, code=code, message=message, retryable=False)
-
-        def _cancelled_outcome() -> SearchOutcome:
-            partial_results = ollama_results + hf_results + extra_results
-            return SearchOutcome(
-                results=partial_results,
-                errors=ollama_errors + hf_errors + extra_errors,
-                result_count=len(partial_results),
-                providers=list(providers),
-                cancelled=True,
-                structured_errors=(
-                    ollama_structured_errors
-                    + hf_structured_errors
-                    + extra_structured_errors
-                ),
-            )
-
-        def _search_ollama():
-            if self.cancel_check():
-                return SearchResult.empty()
-            self.on_progress(search_id, "Fetching Ollama data...")
-            options = {}
-            if self.on_results is not None and providers == ["ollama"]:
-                def publish(results):
-                    if not self.cancel_check():
-                        self.on_results(search_id, results)
-                options["on_results"] = publish
-            return self.ollama_provider.search_with_installed(
-                query, specs, limit=ollama_page_size or page_size, page=page, **options
-            )
-
-        def _search_hf():
-            if self.cancel_check():
-                return SearchResult.empty()
-            self.on_progress(search_id, "Fetching Hugging Face data...")
-            return self.hf_provider.search(
-                query, specs, limit=page_size, page=page, hf_token=hf_token
-            )
-
-        def _search_extra(slug: str):
-            if self.cancel_check():
-                return SearchResult.empty()
-            for provider_cls in get_all_provider_classes():
-                if provider_cls.slug == slug:
-                    self.on_progress(
-                        search_id, f"Fetching {provider_cls.display_name} data..."
-                    )
-                    instance = provider_cls()
-                    if instance.detect():
-                        return instance.search(query, specs, limit=page_size)
-                    message = f"{slug} not reachable"
-                    return SearchResult(
-                        errors=[message],
-                        structured_errors=[_structured_failure(slug, "unavailable", message)],
-                    )
-            return SearchResult.empty()
 
         futures: dict = {}
         pool = ThreadPoolExecutor(max_workers=4)
         wait_for_workers = True
         try:
             if "ollama" in providers:
-                futures[pool.submit(_search_ollama)] = "ollama"
+                futures[pool.submit(
+                    self._search_ollama_task,
+                    search_id,
+                    query,
+                    specs,
+                    providers,
+                    page,
+                    page_size,
+                    ollama_page_size,
+                )] = "ollama"
             if "huggingface" in providers:
-                futures[pool.submit(_search_hf)] = "huggingface"
+                futures[pool.submit(
+                    self._search_hf_task, search_id, query, specs, page, page_size, hf_token
+                )] = "huggingface"
             for provider_cls in get_all_provider_classes():
                 slug = provider_cls.slug
                 if slug in providers and slug not in ("ollama", "huggingface"):
-                    futures[pool.submit(_search_extra, slug)] = slug
+                    futures[pool.submit(
+                        self._search_extra_task, slug, search_id, query, specs, page_size
+                    )] = slug
 
             pending = set(futures)
             while pending:
                 if self.cancel_check():
                     wait_for_workers = False
-                    return _cancelled_outcome()
+                    return self._build_outcome(
+                        buckets, providers, provider_page_flags, cancelled=True
+                    )
 
                 done, pending = wait(pending, timeout=0.1, return_when=FIRST_COMPLETED)
                 if not done:
                     continue
-
-                for future in done:
-                    label = futures[future]
-                    try:
-                        result: SearchResult = future.result()
-                    except Exception:
-                        if label == "ollama":
-                            message = "Ollama search failed"
-                            ollama_errors.append(message)
-                            ollama_structured_errors.append(
-                                _structured_failure(label, "provider_error", message)
-                            )
-                        elif label == "huggingface":
-                            message = "HuggingFace search failed"
-                            hf_errors.append(message)
-                            hf_structured_errors.append(
-                                _structured_failure(label, "provider_error", message)
-                            )
-                        else:
-                            message = f"{label} search failed"
-                            extra_errors.append(message)
-                            extra_structured_errors.append(
-                                _structured_failure(label, "provider_error", message)
-                            )
-                        continue
-
-                    provider_page_flags[label] = result.has_more_pages
-                    if label == "ollama":
-                        ollama_results = result.results
-                        ollama_errors = result.errors
-                        ollama_structured_errors = result.structured_errors
-                    elif label == "huggingface":
-                        hf_results = result.results
-                        hf_errors = result.errors
-                        hf_structured_errors = result.structured_errors
-                    else:
-                        extra_results.extend(result.results)
-                        extra_errors.extend(result.errors)
-                        extra_structured_errors.extend(result.structured_errors)
+                self._collect_completed(done, futures, buckets, provider_page_flags)
         finally:
             pool.shutdown(wait=wait_for_workers, cancel_futures=not wait_for_workers)
 
         if self.cancel_check():
-            return _cancelled_outcome()
-
-        results = ollama_results + hf_results + extra_results
-        errors = ollama_errors + hf_errors + extra_errors
-        structured_errors = (
-            ollama_structured_errors + hf_structured_errors + extra_structured_errors
-        )
-        provider_has_more_pages = (
-            provider_page_flags.get(providers[0], False) if len(providers) == 1 else False
-        )
-        has_more_pages = has_more_pages_for_results(providers, provider_has_more_pages)
-        result_count = len(results)
-
-        return SearchOutcome(
-            results=results,
-            errors=errors,
-            has_more_pages=has_more_pages,
-            result_count=result_count,
-            providers=list(providers),
-            structured_errors=structured_errors,
-        )
+            return self._build_outcome(buckets, providers, provider_page_flags, cancelled=True)
+        return self._build_outcome(buckets, providers, provider_page_flags, cancelled=False)
