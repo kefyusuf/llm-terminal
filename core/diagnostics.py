@@ -18,7 +18,7 @@ from urllib.parse import urlsplit
 
 import requests
 
-from config import Settings
+from config import Settings, resolved_hf_token
 
 
 def _result(status: str, code: str, action: str = "", **details: Any) -> dict[str, Any]:
@@ -173,8 +173,8 @@ def collect_diagnostics(
             "name": "hf_token",
             **_result(
                 "ok",
-                "configured" if settings.hf_token else "not_configured",
-                configured=bool(settings.hf_token),
+                "configured" if resolved_hf_token(settings) else "not_configured",
+                configured=bool(resolved_hf_token(settings)),
             ),
         },
         {"name": "tls_ca", **_ca_check()},

@@ -43,7 +43,7 @@ def _search_hf_models(query: str, specs: dict, model_info_cache: dict, *, limit:
         specs,
         model_info_cache,
         limit=limit,
-        hf_token=config.settings.hf_token,
+        hf_token=config.resolved_hf_token(),
     )
 
 
@@ -544,7 +544,7 @@ def download_plan(repository, filename, revision, offline, allow_unknown_size, j
             from requests.exceptions import RequestException
 
             try:
-                info = HfApi(token=config.settings.hf_token).model_info(repository, revision=revision, files_metadata=True, timeout=10)
+                info = HfApi(token=config.resolved_hf_token()).model_info(repository, revision=revision, files_metadata=True, timeout=10)
             except (HfHubHTTPError, RequestException, OSError, ValueError) as exc:
                 raise click.ClickException("Repository metadata is unavailable. Use doctor for diagnostics or --offline for an explicit unknown plan.") from exc
             if not any(getattr(item, "rfilename", None) == filename for item in info.siblings or []):

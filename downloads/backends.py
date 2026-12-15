@@ -121,7 +121,7 @@ def _download_hf(job, command, cancel_event, report):
     ):
         raise ValueError("download plan changed or is blocked")
     directory = prepare_hf_destination(current["model_directory"], command[2])
-    token = config.settings.hf_token
+    token = config.resolved_hf_token()
     url = hf_hub_url(command[1], command[2], revision=model["resolved_revision"])
     remote = get_hf_file_metadata(url, token=token, timeout=10)
     _check_cancel(cancel_event)

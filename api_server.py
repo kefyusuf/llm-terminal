@@ -299,7 +299,7 @@ class ModelAPIHandler(BaseHTTPRequestHandler):
                 specs,
                 {},
                 limit=limit,
-                hf_token=config.settings.hf_token,
+                hf_token=config.resolved_hf_token(),
                 _structured_error_sink=structured_errors.append,
             )
             results.extend(hf_results)

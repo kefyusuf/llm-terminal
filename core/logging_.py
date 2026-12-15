@@ -27,13 +27,17 @@ _SECRET_PATTERNS = (
 )
 
 
-def _redact(message: str) -> str:
-    token = config.settings.hf_token
+def redact_secrets(message: str) -> str:
+    """Remove configured tokens and credential-shaped substrings from text."""
+    token = config.resolved_hf_token()
     if token:
         message = message.replace(token, "<redacted>")
     for pattern, replacement in _SECRET_PATTERNS:
         message = pattern.sub(replacement, message)
     return message
+
+
+_redact = redact_secrets
 
 
 def _redacting_filter(record) -> bool:
