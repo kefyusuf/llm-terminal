@@ -10,9 +10,8 @@ from unittest.mock import MagicMock
 
 from textual.widgets import Input, Select
 
-import api_server
-import tui_app
-from tui_app import AIModelViewer
+from ai_model_explorer import api_server, tui_app
+from ai_model_explorer.tui_app import AIModelViewer
 
 
 class Monitor:
@@ -77,14 +76,14 @@ def test_slow_discovery_keeps_mounted_search_input_usable(monkeypatch):
         return ["Ollama", "Hugging Face", "LM Studio"]
 
     monkeypatch.delenv("AIMODEL_SMOKE", raising=False)
-    monkeypatch.setattr("app.status_bar.HardwareMonitor", Monitor)
-    monkeypatch.setattr("app.search_controller.get_provider_filter_labels", labels)
-    monkeypatch.setattr("app.download_tracker.DownloadManager",
+    monkeypatch.setattr("ai_model_explorer.app.status_bar.HardwareMonitor", Monitor)
+    monkeypatch.setattr("ai_model_explorer.app.search_controller.get_provider_filter_labels", labels)
+    monkeypatch.setattr("ai_model_explorer.app.download_tracker.DownloadManager",
                         lambda: MagicMock(list_jobs=lambda **kwargs: []))
     monkeypatch.setattr(tui_app.cache_db, "get_hardware_snapshot", lambda: None)
-    monkeypatch.setattr("app.status_bar.StatusController.request_system_info_refresh", lambda self, force=False: None)
-    monkeypatch.setattr("app.download_controller.DownloadController.request_poll", lambda self, force=False: None)
-    monkeypatch.setattr("app.search_controller.SearchController._search_worker", lambda self, *args: None)
+    monkeypatch.setattr("ai_model_explorer.app.status_bar.StatusController.request_system_info_refresh", lambda self, force=False: None)
+    monkeypatch.setattr("ai_model_explorer.app.download_controller.DownloadController.request_poll", lambda self, force=False: None)
+    monkeypatch.setattr("ai_model_explorer.app.search_controller.SearchController._search_worker", lambda self, *args: None)
 
     async def run():
         app = AIModelViewer()

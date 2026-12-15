@@ -1,6 +1,6 @@
-import app.status_bar as status_module
-import tui_app as app_module
-from app.search_constants import (
+import ai_model_explorer.app.status_bar as status_module
+from ai_model_explorer import tui_app as app_module
+from ai_model_explorer.app.search_constants import (
     FIT_COMPACT_TAGS,
     SORT_COMPACT_TAGS,
     USE_CASE_COMPACT_TAGS,

@@ -2,9 +2,9 @@
 
 from types import SimpleNamespace
 
-import config
-import providers.hf_provider as hf_provider
-from search.search_service import search_models
+import ai_model_explorer.providers.hf_provider as hf_provider
+from ai_model_explorer import config
+from ai_model_explorer.search.search_service import search_models
 
 
 def test_service_hf_search_passes_configured_token(monkeypatch):

@@ -8,9 +8,9 @@ capabilities through a Textual TUI, a CLI, and a localhost REST API.
 
 ## Entry points
 
-- `main.py` — TUI launch; runs `tui_app.AIModelViewer` (console script `ai-model-explorer`).
-- `cli.py` — Click CLI group `cli` (console script `ai-model-explorer-cli`).
-- `api_server.py` — localhost REST API; `run_server()` starts the server.
+- `src/ai_model_explorer/main.py` — TUI launch; runs `tui_app.AIModelViewer` (console script `ai-model-explorer`).
+- `src/ai_model_explorer/cli.py` — Click CLI group `cli` (console script `ai-model-explorer-cli`).
+- `src/ai_model_explorer/api_server.py` — localhost REST API; `run_server()` starts the server.
 
 ## Verify commands
 

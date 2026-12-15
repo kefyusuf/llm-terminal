@@ -1,4 +1,4 @@
-import main
+from ai_model_explorer import main
 
 
 def test_main_invokes_app_run(monkeypatch):

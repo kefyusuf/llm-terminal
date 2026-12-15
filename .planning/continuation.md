@@ -52,4 +52,4 @@ merged with natively regenerated locks (#216/#223 closed superseded).
 ## Next step
 
 After #218 merges, implement #188(a): WAL + `busy_timeout` in both
-SQLite stores and fetch-inside-lock in `core/cache_db.py`.
+SQLite stores and fetch-inside-lock in `src/ai_model_explorer/core/cache_db.py`.

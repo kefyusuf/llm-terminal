@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from providers.hf_provider import search_hf_models
-from providers.ollama_provider import search_ollama_models
+from ai_model_explorer.providers.hf_provider import search_hf_models
+from ai_model_explorer.providers.ollama_provider import search_ollama_models
 
 TEST_SPECS = {
     "has_gpu": False,
@@ -27,7 +27,7 @@ def test_hugging_face_search_returns_models_with_mocked_api(monkeypatch):
                 )
             ]
 
-    monkeypatch.setattr("providers.hf_provider.HfApi", FakeHfApi)
+    monkeypatch.setattr("ai_model_explorer.providers.hf_provider.HfApi", FakeHfApi)
 
     results, errors = search_hf_models(
         query="qwen",
@@ -65,8 +65,8 @@ def test_ollama_search_returns_models_with_mocked_html(monkeypatch):
         def get(self, url, headers=None, timeout=0, **kwargs):
             return fake_get(url, headers=headers, timeout=timeout)
 
-    monkeypatch.setattr("providers.ollama_provider.get_session", lambda: FakeSession())
-    monkeypatch.setattr("providers.ollama_provider.get_ollama_model_metadata", lambda _name: None)
+    monkeypatch.setattr("ai_model_explorer.providers.ollama_provider.get_session", lambda: FakeSession())
+    monkeypatch.setattr("ai_model_explorer.providers.ollama_provider.get_ollama_model_metadata", lambda _name: None)
 
     search_output = search_ollama_models(
         query="llama",

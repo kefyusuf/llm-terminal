@@ -1,7 +1,7 @@
 """Regression tests for CLI provider choices backed by canonical metadata."""
 
-from cli import get_cli_search_provider_choices
-from providers.capabilities import get_all_provider_capabilities
+from ai_model_explorer.cli import get_cli_search_provider_choices
+from ai_model_explorer.providers.capabilities import get_all_provider_capabilities
 
 
 def test_cli_search_provider_choices_preserve_current_surface_support():

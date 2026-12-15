@@ -6,9 +6,9 @@ import sys
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
-import config
-from core.logging_ import _redact, setup_logging
-from downloads.download_lifecycle import remove_ollama_model
+from ai_model_explorer import config
+from ai_model_explorer.core.logging_ import _redact, setup_logging
+from ai_model_explorer.downloads.download_lifecycle import remove_ollama_model
 
 
 def test_redact_removes_configured_token_and_credential_patterns(monkeypatch):
@@ -38,7 +38,7 @@ def test_setup_logging_creates_nested_log_directory(tmp_path, monkeypatch):
 
 
 def test_api_log_message_emits_through_logger(monkeypatch):
-    import api_server
+    from ai_model_explorer import api_server
 
     captured: list[tuple] = []
     monkeypatch.setattr(

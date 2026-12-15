@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from core import cache_db
-from core.sqlite_utils import BUSY_TIMEOUT_MS, connect_sqlite
-from downloads.store import DownloadStore
+from ai_model_explorer.core import cache_db
+from ai_model_explorer.core.sqlite_utils import BUSY_TIMEOUT_MS, connect_sqlite
+from ai_model_explorer.downloads.store import DownloadStore
 
 
 def _assert_wal_and_timeout(conn):
@@ -24,7 +24,7 @@ def test_connect_sqlite_enables_wal_and_busy_timeout(tmp_path):
 
 def test_cache_db_connections_enable_wal_and_busy_timeout(tmp_path, monkeypatch):
     db_path = tmp_path / "cache.db"
-    monkeypatch.setattr("config.settings.cache_db_path", db_path)
+    monkeypatch.setattr("ai_model_explorer.config.settings.cache_db_path", db_path)
     monkeypatch.setattr(cache_db, "_cache_db_path", db_path)
     cache_db._close_conn()
     try:
@@ -39,14 +39,14 @@ def test_cache_db_connections_enable_wal_and_busy_timeout(tmp_path, monkeypatch)
 
 
 def test_download_store_connections_enable_wal_and_busy_timeout(tmp_path):
-    store = DownloadStore(tmp_path / "downloads.db")
+    store = DownloadStore(tmp_path / "ai_model_explorer.downloads.db")
     with store._connect() as conn:
         _assert_wal_and_timeout(conn)
 
 
 def test_query_helpers_fetch_under_lock(tmp_path, monkeypatch):
     db_path = tmp_path / "cache.db"
-    monkeypatch.setattr("config.settings.cache_db_path", db_path)
+    monkeypatch.setattr("ai_model_explorer.config.settings.cache_db_path", db_path)
     monkeypatch.setattr(cache_db, "_cache_db_path", db_path)
     cache_db._close_conn()
     try:

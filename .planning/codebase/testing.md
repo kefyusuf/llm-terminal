@@ -1,6 +1,6 @@
 ---
 generated: true
-generated_from: cfc1c04cd481d5c5eb7df083058444ffcef63680
+generated_from: dd7e3bf914b210149e50c023fc48ade5b2ee2876
 generated_at: 2026-12-15
 generator: .agents/prompts/refresh-context.md@v1
 sources: [pyproject.toml, scripts/dev.py, .github/workflows/ci.yml, .github/workflows/package.yml, .github/workflows/live.yml]
@@ -20,7 +20,7 @@ vars); otherwise CLI output tests see ANSI codes CI does not produce.
 | verify | `python scripts/dev.py verify` | Full pytest suite, import smoke (`import main, app`), ruff check |
 | coverage | `python scripts/dev.py coverage` | Pytest with branch coverage; gate `fail_under = 80` in `pyproject.toml` (ratchet up only) |
 | smoke | `python scripts/dev.py smoke` | `cli system`, REST API boot, TUI headless boot (`AIMODEL_SMOKE=1`), in-process download manager |
-| typecheck | mypy (CI job) | All production modules/packages: `api_server.py cli.py config.py main.py tui_app.py app core downloads providers results search terminal_ui` gate in `.github/workflows/ci.yml` |
+| typecheck | mypy (CI job) | All production modules/packages: `src/ai_model_explorer/api_server.py cli.py config.py main.py tui_app.py app core downloads providers results search terminal_ui` gate in `.github/workflows/ci.yml` |
 | audit | `pip-audit --require-hashes` (CI job) | CVE check over the two Linux lock files |
 | context | `python scripts/dev.py context-check` (CI job) | Dead backticked paths in `AGENTS.md`, `.planning/` (excluding archive), and `README.md` fail; stale `generated_from` baselines warn |
 | live | `python scripts/dev.py live` | Opt-in only: live provider/network tests (`--run-live`) + release preflight; never a merge gate |

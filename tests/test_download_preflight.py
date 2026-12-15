@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from core.artifacts import hf_artifact_metadata
-from downloads.store import DownloadStore
+from ai_model_explorer.core.artifacts import hf_artifact_metadata
+from ai_model_explorer.downloads.store import DownloadStore
 
 
 def selection(repository="owner/repo", size=100):
@@ -26,7 +26,7 @@ def selection(repository="owner/repo", size=100):
 
 
 def test_plan_does_not_create_destination_and_isolates_repositories(tmp_path, monkeypatch):
-    from downloads import preflight
+    from ai_model_explorer.downloads import preflight
 
     monkeypatch.setattr(preflight.shutil, "disk_usage", lambda *_: SimpleNamespace(free=10**9))
     root = tmp_path / "models"
@@ -40,7 +40,7 @@ def test_plan_does_not_create_destination_and_isolates_repositories(tmp_path, mo
 
 
 def test_unknown_size_requires_explicit_acknowledgement(tmp_path, monkeypatch):
-    from downloads import preflight
+    from ai_model_explorer.downloads import preflight
 
     monkeypatch.setattr(preflight.shutil, "disk_usage", lambda *_: SimpleNamespace(free=10**9))
     assert not preflight.plan_hf_download(selection(size=None), tmp_path)["allowed"]
@@ -51,7 +51,7 @@ def test_unknown_size_requires_explicit_acknowledgement(tmp_path, monkeypatch):
 
 
 def test_disk_reservations_are_transactional_and_survive_restart(tmp_path, monkeypatch):
-    from downloads import preflight
+    from ai_model_explorer.downloads import preflight
 
     monkeypatch.setattr(
         preflight.shutil,
@@ -71,7 +71,7 @@ def test_disk_reservations_are_transactional_and_survive_restart(tmp_path, monke
 
 @pytest.mark.parametrize("kind", ["missing", "wrong_size", "wrong_digest", "valid"])
 def test_completion_requires_real_matching_artifact(tmp_path, kind):
-    from downloads.preflight import verify_hf_artifact
+    from ai_model_explorer.downloads.preflight import verify_hf_artifact
 
     if kind != "missing":
         (tmp_path / "model.gguf").write_bytes(b"content")
@@ -87,7 +87,7 @@ def test_completion_requires_real_matching_artifact(tmp_path, kind):
 def test_linked_auxiliary_cache_blocks_plan(tmp_path, monkeypatch):
     from pathlib import Path
 
-    from downloads import preflight
+    from ai_model_explorer.downloads import preflight
 
     monkeypatch.setattr(preflight.shutil, "disk_usage", lambda *_: SimpleNamespace(free=10**9))
     plan = preflight.plan_hf_download(selection(), tmp_path / "models")
@@ -114,8 +114,8 @@ def test_cli_offline_plan_has_versioned_json_and_no_queue(tmp_path, monkeypatch)
 
     from click.testing import CliRunner
 
-    import config
-    from cli import cli
+    from ai_model_explorer import config
+    from ai_model_explorer.cli import cli
 
     monkeypatch.setattr(config.settings, "hf_models_dir", tmp_path / "models")
     result = CliRunner().invoke(
@@ -130,7 +130,7 @@ def test_cli_offline_plan_has_versioned_json_and_no_queue(tmp_path, monkeypatch)
 
 
 def test_copied_hf_command_is_exact_and_pinned():
-    from downloads.preflight import hf_download_command
+    from ai_model_explorer.downloads.preflight import hf_download_command
 
     command = hf_download_command(selection())
     assert "*.gguf" not in command
@@ -142,7 +142,7 @@ def test_copied_hf_command_is_exact_and_pinned():
 
 
 def test_unusable_configured_root_blocks_plan(tmp_path, monkeypatch):
-    from downloads import preflight
+    from ai_model_explorer.downloads import preflight
 
     monkeypatch.setattr(preflight.shutil, "disk_usage", lambda *_: SimpleNamespace(free=10**9))
     root = tmp_path / "not-directory"
@@ -154,7 +154,7 @@ def test_concurrent_services_cannot_overreserve_disk(tmp_path, monkeypatch):
     import threading
     from concurrent.futures import ThreadPoolExecutor
 
-    from downloads import preflight
+    from ai_model_explorer.downloads import preflight
 
     monkeypatch.setattr(
         preflight.shutil,
@@ -180,7 +180,7 @@ def test_concurrent_services_cannot_overreserve_disk(tmp_path, monkeypatch):
 
 
 def test_powershell_command_uses_executable_syntax_and_quotes_apostrophes():
-    from downloads.preflight import hf_download_command
+    from ai_model_explorer.downloads.preflight import hf_download_command
 
     model = {"source": "Hugging Face", "id": "owner/repo", "target_file": "model's.gguf"}
     command = hf_download_command(model, powershell=True)
@@ -195,7 +195,7 @@ def test_unknown_size_ui_click_is_explicit_acknowledgement():
     from textual.app import App
     from textual.widgets import Button, Label
 
-    from app.modals import ModelDetailModal
+    from ai_model_explorer.app.modals import ModelDetailModal
 
     async def scenario():
         app = App()
@@ -247,8 +247,8 @@ def test_offline_plan_preserves_requested_immutable_revision(tmp_path, monkeypat
 
     from click.testing import CliRunner
 
-    import config
-    from cli import cli
+    from ai_model_explorer import config
+    from ai_model_explorer.cli import cli
 
     monkeypatch.setattr(config.settings, "hf_models_dir", tmp_path / "models")
     result = CliRunner().invoke(

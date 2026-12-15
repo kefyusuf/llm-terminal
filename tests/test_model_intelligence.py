@@ -2,7 +2,7 @@
 
 import pytest
 
-from core.model_intelligence import (
+from ai_model_explorer.core.model_intelligence import (
     QUANT_MULTIPLIERS,
     QuantInfo,
     detect_moe,

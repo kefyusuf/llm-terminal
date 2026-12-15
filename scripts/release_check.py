@@ -1,5 +1,5 @@
-from providers.hf_provider import search_hf_models
-from providers.ollama_provider import get_installed_ollama_models, search_ollama_models
+from ai_model_explorer.providers.hf_provider import search_hf_models
+from ai_model_explorer.providers.ollama_provider import get_installed_ollama_models, search_ollama_models
 from scripts.release_check_helpers import unpack_search_output
 
 TEST_SPECS = {

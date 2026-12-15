@@ -6,9 +6,9 @@ from unittest.mock import MagicMock
 import pytest
 from textual.css.query import NoMatches
 
-from app.search_constants import cycle_provider_label, provider_compact_tag
-from app.search_controller import SearchController
-from app.search_results_state import SearchResultsState
+from ai_model_explorer.app.search_constants import cycle_provider_label, provider_compact_tag
+from ai_model_explorer.app.search_controller import SearchController
+from ai_model_explorer.app.search_results_state import SearchResultsState
 
 
 def _viewer_harness(*, query: str = "") -> SimpleNamespace:

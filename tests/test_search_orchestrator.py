@@ -19,8 +19,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from providers import SearchResult
-from search.search_orchestrator import SearchOrchestrator, SearchOutcome
+from ai_model_explorer.providers import SearchResult
+from ai_model_explorer.search.search_orchestrator import SearchOrchestrator, SearchOutcome
 
 # ---------------------------------------------------------------------------
 # Test doubles

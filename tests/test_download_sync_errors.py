@@ -5,8 +5,8 @@ from urllib.error import URLError
 
 import pytest
 
-from app.download_tracker import DownloadTracker
-from downloads.manager import DownloadManager as BackendDownloadManager
+from ai_model_explorer.app.download_tracker import DownloadTracker
+from ai_model_explorer.downloads.manager import DownloadManager as BackendDownloadManager
 
 
 def _manager() -> DownloadTracker:
@@ -26,7 +26,7 @@ def test_expected_sync_failure_preserves_state_and_surfaces_status():
     manager.download_registry = {"hf:existing": {"state": "downloading"}}
     manager.active_downloads = {"hf:existing"}
 
-    with patch("downloads.manager.DownloadManager.list_jobs", side_effect=URLError("offline")):
+    with patch("ai_model_explorer.downloads.manager.DownloadManager.list_jobs", side_effect=URLError("offline")):
         synced = manager.sync_jobs(force=True)
 
     assert synced is False
@@ -41,7 +41,7 @@ def test_unexpected_sync_failure_is_not_silently_swallowed():
     manager = _manager()
 
     with (
-        patch("downloads.manager.DownloadManager.list_jobs", side_effect=AssertionError("programming bug")),
+        patch("ai_model_explorer.downloads.manager.DownloadManager.list_jobs", side_effect=AssertionError("programming bug")),
         pytest.raises(AssertionError, match="programming bug"),
     ):
         manager.sync_jobs(force=True)
@@ -50,12 +50,12 @@ def test_unexpected_sync_failure_is_not_silently_swallowed():
 def test_successful_self_fetch_returns_true():
     manager = _manager()
 
-    with patch("downloads.manager.DownloadManager.list_jobs", return_value=[]):
+    with patch("ai_model_explorer.downloads.manager.DownloadManager.list_jobs", return_value=[]):
         assert manager.sync_jobs(force=True) is True
 
 
 def test_supplied_jobs_bypass_service_fetch():
     manager = _manager()
 
-    with patch("downloads.manager.DownloadManager.list_jobs", side_effect=AssertionError("must not fetch")):
+    with patch("ai_model_explorer.downloads.manager.DownloadManager.list_jobs", side_effect=AssertionError("must not fetch")):
         assert manager.sync_jobs(jobs=[]) is True

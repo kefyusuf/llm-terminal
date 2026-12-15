@@ -4,8 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from downloads.store import DownloadStore
-from providers import hf_provider
+from ai_model_explorer.downloads.store import DownloadStore
+from ai_model_explorer.providers import hf_provider
 
 REVISION = "a" * 40
 
@@ -54,7 +54,7 @@ def test_hf_details_cache_and_queue_keep_declared_facts(tmp_path, monkeypatch):
 
 
 def test_missing_metadata_is_explicit_not_application_mit():
-    from core.artifacts import hf_artifact_metadata
+    from ai_model_explorer.core.artifacts import hf_artifact_metadata
 
     artifact = hf_artifact_metadata("owner/repo", "model.gguf", None)
     assert artifact["size_bytes"] is None
@@ -74,7 +74,7 @@ def test_missing_metadata_is_explicit_not_application_mit():
     ],
 )
 def test_custom_license_links_remain_declared_and_safe(link, expected):
-    from core.artifacts import hf_artifact_metadata
+    from ai_model_explorer.core.artifacts import hf_artifact_metadata
 
     info = SimpleNamespace(
         sha=REVISION,
@@ -131,7 +131,7 @@ def test_detail_modal_displays_declared_license_without_rich_markup():
     from textual.app import App
     from textual.widgets import Label
 
-    from app.modals import ModelDetailModal
+    from ai_model_explorer.app.modals import ModelDetailModal
 
     async def scenario():
         app = App()

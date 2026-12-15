@@ -6,7 +6,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from core import cache_db
+from ai_model_explorer.core import cache_db
 
 
 def test_execute_serializes_shared_connection_access(monkeypatch):

@@ -5,7 +5,7 @@ import asyncio
 from textual.app import App
 from textual.widgets import Label
 
-from app.modals import ComparisonModal
+from ai_model_explorer.app.modals import ComparisonModal
 
 
 def test_comparison_discloses_estimates_and_legacy_unknown_basis():

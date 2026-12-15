@@ -3,7 +3,7 @@ import requests
 
 
 def _transport(monkeypatch, tmp_path):
-    from core import cache_db
+    from ai_model_explorer.core import cache_db
 
     monkeypatch.setattr(cache_db, "_cache_db_path", tmp_path / "cache.db")
     cache_db.init_db()
@@ -30,7 +30,7 @@ def _transport(monkeypatch, tmp_path):
 
 
 def test_preview_cap_and_consumer_mutation_do_not_change_final_scores(monkeypatch, tmp_path):
-    from providers.ollama_provider import search_ollama_models
+    from ai_model_explorer.providers.ollama_provider import search_ollama_models
 
     specs = _transport(monkeypatch, tmp_path)
     published = []
@@ -51,9 +51,9 @@ def test_preview_cap_and_consumer_mutation_do_not_change_final_scores(monkeypatc
 
 
 def test_multi_provider_search_does_not_publish_ollama_only_prefix(monkeypatch, tmp_path):
-    from providers import SearchResult
-    from providers.ollama_provider import OllamaProvider
-    from search.search_orchestrator import SearchOrchestrator
+    from ai_model_explorer.providers import SearchResult
+    from ai_model_explorer.providers.ollama_provider import OllamaProvider
+    from ai_model_explorer.search.search_orchestrator import SearchOrchestrator
 
     specs = _transport(monkeypatch, tmp_path)
 

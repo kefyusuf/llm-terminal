@@ -1,6 +1,6 @@
 from requests.exceptions import RequestException, Timeout
 
-from providers.docker_provider import DockerProvider
+from ai_model_explorer.providers.docker_provider import DockerProvider
 
 
 class FakeResponse:
@@ -44,7 +44,7 @@ def test_rate_limit_adds_retryable_structured_error(monkeypatch):
     """HTTP 429 should preserve the legacy string and expose retry metadata."""
     response = FakeResponse(status_code=429, headers={"Retry-After": "7"})
     monkeypatch.setattr(
-        "providers.docker_provider.get_session",
+        "ai_model_explorer.providers.docker_provider.get_session",
         lambda: FakeSession(response),
     )
 
@@ -64,7 +64,7 @@ def test_rate_limit_adds_retryable_structured_error(monkeypatch):
 def test_server_error_is_retryable(monkeypatch):
     """HTTP 5xx should be represented as a retryable HTTP error."""
     monkeypatch.setattr(
-        "providers.docker_provider.get_session",
+        "ai_model_explorer.providers.docker_provider.get_session",
         lambda: FakeSession(FakeResponse(status_code=503)),
     )
 
@@ -81,7 +81,7 @@ def test_server_error_is_retryable(monkeypatch):
 def test_permanent_http_error_is_not_retryable(monkeypatch):
     """Permanent 4xx responses should retain their legacy message without retryability."""
     monkeypatch.setattr(
-        "providers.docker_provider.get_session",
+        "ai_model_explorer.providers.docker_provider.get_session",
         lambda: FakeSession(FakeResponse(status_code=404)),
     )
 
@@ -97,7 +97,7 @@ def test_permanent_http_error_is_not_retryable(monkeypatch):
 def test_timeout_is_classified_separately(monkeypatch):
     """Timeout failures should remain legacy-compatible while exposing timeout metadata."""
     monkeypatch.setattr(
-        "providers.docker_provider.get_session",
+        "ai_model_explorer.providers.docker_provider.get_session",
         lambda: FakeSession(Timeout("slow response")),
     )
 
@@ -113,7 +113,7 @@ def test_timeout_is_classified_separately(monkeypatch):
 def test_request_failure_is_transport_error(monkeypatch):
     """Other requests failures should be represented as retryable transport errors."""
     monkeypatch.setattr(
-        "providers.docker_provider.get_session",
+        "ai_model_explorer.providers.docker_provider.get_session",
         lambda: FakeSession(RequestException("connection failed")),
     )
 
@@ -136,11 +136,11 @@ def test_successful_search_remains_compatible(monkeypatch):
         ]
     )
     monkeypatch.setattr(
-        "providers.docker_provider.get_session",
+        "ai_model_explorer.providers.docker_provider.get_session",
         lambda: FakeSession(response),
     )
     monkeypatch.setattr(
-        "providers.docker_provider.enrich_result_with_scores",
+        "ai_model_explorer.providers.docker_provider.enrich_result_with_scores",
         lambda model, _specs: model,
     )
 

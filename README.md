@@ -187,9 +187,9 @@ The current verify baseline contains **881 tests** (880 passing, 1 skipped).
 ### TUI
 
 ```bash
-.venv/Scripts/python.exe main.py  # Windows
+.venv/Scripts/python.exe -m ai_model_explorer.main  # Windows
 # or
-.venv/bin/python main.py          # Linux/macOS
+.venv/bin/python -m ai_model_explorer.main  # Linux/macOS
 ```
 
 Installed entry point:
@@ -213,8 +213,8 @@ ai-model-explorer-cli scores "llama-70b"
 ### REST API
 
 ```bash
-python -m api_server
-python -m api_server --port 9000
+python -m ai_model_explorer.api_server
+python -m ai_model_explorer.api_server --port 9000
 ```
 
 ## Configuration
@@ -268,20 +268,21 @@ AIMODEL_THEME=nord
 
 ```text
 llm-terminal/
-  main.py                   # Primary TUI entry point
-  tui_app.py                # Textual application shell composing app/ controllers
-  cli.py                    # Click CLI
-  api_server.py             # Local REST API
-  config.py                 # Pydantic settings
-  app/                      # TUI controllers, modals, widgets, search state
-  core/                     # Hardware, scoring, cache, HTTP, errors, intelligence
-  providers/                # Provider implementations + capabilities
-  search/                   # Search cache/orchestration/cancellation/pagination
-  results/                  # Result layout/presentation/filtering
-  downloads/                # In-process manager, provider backends, history/preflight helpers
+  src/ai_model_explorer/    # Single-namespace application package (src layout)
+    main.py                   # Primary TUI entry point
+    tui_app.py                # Textual application shell composing app/ controllers
+    cli.py                    # Click CLI
+    api_server.py             # Local REST API
+    config.py                 # Pydantic settings
+    app/                      # TUI controllers, modals, widgets, search state
+    core/                     # Hardware, scoring, cache, HTTP, errors, intelligence
+    providers/                # Provider implementations + capabilities
+    search/                   # Search cache/orchestration/cancellation/pagination
+    results/                  # Result layout/presentation/filtering
+    downloads/                # In-process manager, provider backends, history/preflight helpers
   requirements/             # Dependency intent + committed Windows/Linux locks
   scripts/                  # Dev/release/maintenance tools
-  terminal_ui/              # Theme/style assets and isolated legacy internals
+  src/ai_model_explorer/terminal_ui/  # Theme/style assets
   tests/                    # Deterministic tests + optional live tests
   docs/                     # Maintained project/process documentation
   .planning/                # Active roadmap and current codebase baseline
@@ -328,7 +329,7 @@ Documentation maintenance rules are in `docs/maintenance.md`.
 
 ## Notes
 
-- `terminal_ui/` is not the primary application entry point; it mainly contains theme/style assets plus isolated legacy internals.
+- `src/ai_model_explorer/terminal_ui/` is not the primary application entry point; it mainly contains theme/style assets plus isolated legacy internals.
 - Runtime databases, logs and Hugging Face model files use OS-specific per-user application-data locations by default; configuration can override them.
 - Download workers belong to the TUI process; history persists after downloads stop on app exit.
 - REST API binds to `127.0.0.1:8787` by default and is intended for local use.

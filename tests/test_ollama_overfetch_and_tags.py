@@ -34,12 +34,12 @@ def _specs():
     }
 
 
-@patch("providers.ollama_provider.get_session")
-@patch("providers.ollama_provider.get_ollama_model_metadata", return_value=None)
+@patch("ai_model_explorer.providers.ollama_provider.get_session")
+@patch("ai_model_explorer.providers.ollama_provider.get_ollama_model_metadata", return_value=None)
 def test_search_fetches_details_only_for_returned_page(mock_meta, mock_session):
     html = (_FIXTURE_DIR / "search_results.html").read_text(encoding="utf-8")
     mock_session.return_value.get.return_value = _FakeResponse(text=html)
-    from providers.ollama_provider import search_ollama_models
+    from ai_model_explorer.providers.ollama_provider import search_ollama_models
 
     results, errors, has_more = search_ollama_models("*", _specs(), [], page=0, page_size=2)
 
@@ -61,16 +61,16 @@ def test_search_fetches_details_only_for_returned_page(mock_meta, mock_session):
     ],
 )
 def test_installed_model_names_tolerates_unexpected_shapes(payload, expected):
-    from providers.ollama_provider import _installed_model_names
+    from ai_model_explorer.providers.ollama_provider import _installed_model_names
 
     assert _installed_model_names(payload) == expected
 
 
-@patch("providers.ollama_provider.create_session")
+@patch("ai_model_explorer.providers.ollama_provider.create_session")
 def test_get_installed_models_returns_empty_list_for_malformed_json(mock_create):
     session = MagicMock()
     session.get.return_value = _FakeResponse(payload={"models": [{"unexpected": True}]})
     mock_create.return_value.__enter__.return_value = session
-    from providers.ollama_provider import get_installed_ollama_models
+    from ai_model_explorer.providers.ollama_provider import get_installed_ollama_models
 
     assert get_installed_ollama_models() == []

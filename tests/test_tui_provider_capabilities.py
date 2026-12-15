@@ -1,8 +1,11 @@
 """Regression tests for TUI provider metadata parity."""
 
-import providers
-from providers.capabilities import get_all_provider_capabilities
-from search.search_orchestration import provider_display_name, providers_from_filter
+from ai_model_explorer import providers
+from ai_model_explorer.providers.capabilities import get_all_provider_capabilities
+from ai_model_explorer.search.search_orchestration import (
+    provider_display_name,
+    providers_from_filter,
+)
 
 
 def test_tui_filter_labels_use_canonical_display_names(monkeypatch):

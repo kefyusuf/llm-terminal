@@ -131,7 +131,7 @@ def summarize_samples(samples, *, prediction):
 
 
 def hardware_specs():
-    from core.hardware import HardwareMonitor
+    from ai_model_explorer.core.hardware import HardwareMonitor
 
     return HardwareMonitor().get_specs()
 
@@ -176,9 +176,9 @@ def run_trial(args):
         if not isinstance(thinking, dict) or not any(value is False for value in thinking.get("values", [])):
             raise CalibrationError("thinking cannot be verifiably disabled for this bounded workload")
         payload["think"] = False
-    from core import scoring
-    from core.model_facts import ollama_model_facts
-    from core.utils import calculate_fit
+    from ai_model_explorer.core import scoring
+    from ai_model_explorer.core.model_facts import ollama_model_facts
+    from ai_model_explorer.core.utils import calculate_fit
 
     facts = ollama_model_facts(show, entry, version)
     supported = facts["declared_supported_context"]

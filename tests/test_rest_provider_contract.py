@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from api_server import (
+from ai_model_explorer.api_server import (
     VALID_MODEL_PROVIDERS,
     build_provider_descriptors,
     get_rest_model_provider_slugs,
 )
-from providers.capabilities import get_all_provider_capabilities
+from ai_model_explorer.providers.capabilities import get_all_provider_capabilities
 
 
 def test_rest_model_provider_validation_comes_from_endpoint_contract():

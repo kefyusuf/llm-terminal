@@ -4,9 +4,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from downloads.download_manager import build_download_command
-from downloads.store import DownloadStore
-from providers import hf_provider
+from ai_model_explorer.downloads.download_manager import build_download_command
+from ai_model_explorer.downloads.store import DownloadStore
+from ai_model_explorer.providers import hf_provider
 
 REVISION = "a" * 40
 

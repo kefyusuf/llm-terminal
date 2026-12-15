@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from downloads.manager import DownloadManager
+from ai_model_explorer.downloads.manager import DownloadManager
 
 MODEL = {"source": "Ollama", "name": "test:latest"}
 
@@ -93,7 +93,7 @@ def test_shutdown_cancels_running_and_queued_and_joins(tmp_path):
 
 
 def test_startup_recovers_persisted_queue_without_executing_it(tmp_path):
-    from downloads.store import DownloadStore
+    from ai_model_explorer.downloads.store import DownloadStore
 
     path = tmp_path / "jobs.db"
     store = DownloadStore(path)

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from core.endpoint_url import validate_http_base_url
+from ai_model_explorer.core.endpoint_url import validate_http_base_url
 
 
 @pytest.mark.parametrize(
@@ -46,7 +46,7 @@ def test_validate_http_base_url_rejects(value):
 def test_settings_validate_ollama_api_base():
     from pydantic import ValidationError
 
-    from config import Settings
+    from ai_model_explorer.config import Settings
 
     settings = Settings(_env_file=None, ollama_api_base="http://localhost:11434/")
     assert settings.ollama_api_base == "http://localhost:11434"
@@ -56,7 +56,7 @@ def test_settings_validate_ollama_api_base():
 
 
 def test_lmstudio_provider_validates_host(monkeypatch):
-    from providers.lmstudio_provider import LMStudioProvider
+    from ai_model_explorer.providers.lmstudio_provider import LMStudioProvider
 
     assert LMStudioProvider(host="http://localhost:1234/").host == "http://localhost:1234"
     with pytest.raises(ValueError):
@@ -67,7 +67,7 @@ def test_lmstudio_provider_validates_host(monkeypatch):
 
 
 def test_docker_provider_validates_host(monkeypatch):
-    from providers.docker_provider import DockerProvider
+    from ai_model_explorer.providers.docker_provider import DockerProvider
 
     monkeypatch.setenv("DOCKER_MODEL_RUNNER_HOST", "http://localhost:12434/")
     assert DockerProvider().host == "http://localhost:12434"
@@ -77,7 +77,7 @@ def test_docker_provider_validates_host(monkeypatch):
 
 
 def test_ollama_pull_command_validates_model_name():
-    from downloads.download_manager import build_download_command
+    from ai_model_explorer.downloads.download_manager import build_download_command
 
     assert build_download_command({"source": "Ollama", "name": "qwen2.5-coder:7b"}) == [
         "ollama",
@@ -90,8 +90,8 @@ def test_ollama_pull_command_validates_model_name():
 
 
 def test_ollama_detect_returns_false_for_invalid_configured_base(monkeypatch):
-    import config
-    from providers import ollama_provider
+    from ai_model_explorer import config
+    from ai_model_explorer.providers import ollama_provider
 
     monkeypatch.setattr(config.settings, "ollama_api_base", "ftp://localhost:11434")
     assert ollama_provider.OllamaProvider().detect() is False
@@ -100,7 +100,7 @@ def test_ollama_detect_returns_false_for_invalid_configured_base(monkeypatch):
 def test_ollama_detail_url_is_quoted(monkeypatch):
     from typing import ClassVar
 
-    from providers import ollama_provider
+    from ai_model_explorer.providers import ollama_provider
 
     captured = {}
 
@@ -127,7 +127,7 @@ def test_ollama_detail_url_is_quoted(monkeypatch):
 
 
 def test_bounded_response_text_caps_iter_content(monkeypatch):
-    from providers import ollama_provider
+    from ai_model_explorer.providers import ollama_provider
 
     monkeypatch.setattr(ollama_provider, "_OLLAMA_HTML_MAX_BYTES", 5)
 
@@ -142,7 +142,7 @@ def test_bounded_response_text_caps_iter_content(monkeypatch):
 
 
 def test_bounded_response_text_falls_back_to_text_attribute(monkeypatch):
-    from providers import ollama_provider
+    from ai_model_explorer.providers import ollama_provider
 
     monkeypatch.setattr(ollama_provider, "_OLLAMA_HTML_MAX_BYTES", 3)
 

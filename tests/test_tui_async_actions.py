@@ -5,8 +5,8 @@ from __future__ import annotations
 import sys
 import types
 
-from app.download_controller import DownloadController
-from app.modals import ModelDetailModal
+from ai_model_explorer.app.download_controller import DownloadController
+from ai_model_explorer.app.modals import ModelDetailModal
 
 
 class _StubApp:

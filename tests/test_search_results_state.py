@@ -9,7 +9,7 @@ constructed, exercised, and asserted on in 1-2 lines.
 
 from __future__ import annotations
 
-from app.search_results_state import SearchResultsState
+from ai_model_explorer.app.search_results_state import SearchResultsState
 
 
 def test_default_construction_has_sensible_values():

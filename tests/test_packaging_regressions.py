@@ -77,7 +77,7 @@ def test_bootstrap_installs_project_after_platform_lock(tmp_path, monkeypatch):
 
 
 def test_cli_version_comes_from_distribution_metadata(monkeypatch):
-    import cli
+    from ai_model_explorer import cli
 
     monkeypatch.setattr(cli, "package_version", lambda name: "9.8.7", raising=False)
 

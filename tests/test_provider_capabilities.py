@@ -1,6 +1,6 @@
 """Regression tests for canonical provider capability metadata."""
 
-from providers import (
+from ai_model_explorer.providers import (
     ProviderCapabilities,
     get_all_provider_capabilities,
     get_all_provider_classes,

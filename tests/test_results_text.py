@@ -1,4 +1,4 @@
-from results.results_text import (
+from ai_model_explorer.results.results_text import (
     align_plain_cell,
     blank_result_row,
     format_header_label,

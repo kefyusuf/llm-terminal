@@ -8,11 +8,11 @@ import threading
 
 import pytest
 
-from app.download_controller import DownloadController
-from app.download_tracker import DownloadTracker
-from app.modals import ComparisonModal, DownloadJobModal, PlanModeModal
-from app.responsive_modals import ModelDetailModal
-from terminal_ui.themes import THEMES
+from ai_model_explorer.app.download_controller import DownloadController
+from ai_model_explorer.app.download_tracker import DownloadTracker
+from ai_model_explorer.app.modals import ComparisonModal, DownloadJobModal, PlanModeModal
+from ai_model_explorer.app.responsive_modals import ModelDetailModal
+from ai_model_explorer.terminal_ui.themes import THEMES
 
 
 def _luminance(hex_color: str) -> float:
@@ -37,7 +37,7 @@ def test_theme_muted_text_meets_aa_on_background_and_surface(theme_name):
 
 
 def test_modal_button_backgrounds_meet_aa_with_white_text():
-    from app.modals import ComparisonModal, DownloadJobModal, PlanModeModal
+    from ai_model_explorer.app.modals import ComparisonModal, DownloadJobModal, PlanModeModal
 
     for css in (
         DownloadJobModal.CSS,

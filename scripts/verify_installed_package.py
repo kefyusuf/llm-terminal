@@ -37,11 +37,12 @@ import platform
 distribution = metadata.distribution("ai-model-explorer")
 recorded = {Path(distribution.locate_file(item)).resolve() for item in distribution.files or []}
 modules = (
-    "main", "cli", "api_server", "config", "tui_app",
-    "app.modals", "core.scoring", "core.diagnostics", "core.hardware", "core.exports", "core.model_facts",
-    "downloads.manager", "downloads.backends", "providers.hf_provider",
-    "providers.ollama_provider", "providers.lmstudio_provider", "providers.docker_provider",
-    "providers.mlx_provider", "results.results_presenter", "search.search_orchestration", "terminal_ui",
+    "ai_model_explorer.main", "ai_model_explorer.cli", "ai_model_explorer.api_server",
+    "ai_model_explorer.config", "ai_model_explorer.tui_app",
+    "ai_model_explorer.app.modals", "ai_model_explorer.core.scoring", "ai_model_explorer.core.diagnostics", "ai_model_explorer.core.hardware", "ai_model_explorer.core.exports", "ai_model_explorer.core.model_facts",
+    "ai_model_explorer.downloads.manager", "ai_model_explorer.downloads.backends", "ai_model_explorer.providers.hf_provider",
+    "ai_model_explorer.providers.ollama_provider", "ai_model_explorer.providers.lmstudio_provider", "ai_model_explorer.providers.docker_provider",
+    "ai_model_explorer.providers.mlx_provider", "ai_model_explorer.results.results_presenter", "ai_model_explorer.search.search_orchestration", "ai_model_explorer.terminal_ui",
 )
 origins = {}
 for name in modules:
@@ -85,7 +86,7 @@ def isolated_environment(runtime: Path) -> dict[str, str]:
         {
             "AIMODEL_SMOKE": "1",
             "AIMODEL_CACHE_DB_PATH": str(runtime / "cache.db"),
-            "AIMODEL_DOWNLOAD_DB_PATH": str(runtime / "downloads.db"),
+            "AIMODEL_DOWNLOAD_DB_PATH": str(runtime / "ai_model_explorer.downloads.db"),
             "AIMODEL_HF_MODELS_DIR": str(runtime / "models"),
             "AIMODEL_OLLAMA_API_BASE": "http://127.0.0.1:1",
             "LMSTUDIO_HOST": "http://127.0.0.1:1",
@@ -205,9 +206,9 @@ def verify_package(artifact: Path, checkout: Path) -> dict:
             env,
             45,
         )
-        run_step("installed REST health", [str(python), "-I", "-m", "api_server"], cwd, env, 20)
+        run_step("installed REST health", [str(python), "-I", "-m", "ai_model_explorer.api_server"], cwd, env, 20)
         run_step("installed download manager", [str(python), "-I", "-c",
-                 "from downloads.manager import DownloadManager; manager = DownloadManager(); "
+                 "from ai_model_explorer.downloads.manager import DownloadManager; manager = DownloadManager(); "
                  "assert manager.list_jobs() == []; manager.shutdown()"], cwd, env, 20)
         return {
             "schema_version": 1,

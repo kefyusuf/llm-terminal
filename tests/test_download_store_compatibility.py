@@ -2,7 +2,7 @@ import sqlite3
 
 import pytest
 
-from downloads.store import DownloadStore
+from ai_model_explorer.downloads.store import DownloadStore
 
 
 def test_upsert_job_rejects_duplicate_active_target(tmp_path):

@@ -6,7 +6,7 @@ from unittest.mock import MagicMock
 
 from textual.widgets import DataTable
 
-from tui_app import AIModelViewer
+from ai_model_explorer.tui_app import AIModelViewer
 
 STALE_MODEL = {
     "source": "Ollama",
@@ -67,9 +67,9 @@ class _SearchViewer(AIModelViewer):
 
 
 def test_expired_cache_is_used_only_after_live_search_failure(monkeypatch):
-    monkeypatch.setattr("app.status_bar.HardwareMonitor", _DummyMonitor)
-    monkeypatch.setattr("app.search_controller.get_provider_filter_labels", lambda: ["Ollama"])
-    monkeypatch.setattr("app.download_tracker.DownloadManager",
+    monkeypatch.setattr("ai_model_explorer.app.status_bar.HardwareMonitor", _DummyMonitor)
+    monkeypatch.setattr("ai_model_explorer.app.search_controller.get_provider_filter_labels", lambda: ["Ollama"])
+    monkeypatch.setattr("ai_model_explorer.app.download_tracker.DownloadManager",
                         lambda: MagicMock(list_jobs=lambda **kwargs: []))
 
     calls: list[tuple[int, str, tuple[str, ...]]] = []
@@ -79,7 +79,7 @@ def test_expired_cache_is_used_only_after_live_search_failure(monkeypatch):
         calls.append((search_id, query, tuple(providers)))
         return _FailedOutcome(providers)
 
-    monkeypatch.setattr("search.search_orchestrator.SearchOrchestrator.search", _failed_search)
+    monkeypatch.setattr("ai_model_explorer.search.search_orchestrator.SearchOrchestrator.search", _failed_search)
 
     async def _run() -> None:
         app = _SearchViewer()

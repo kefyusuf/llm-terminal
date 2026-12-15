@@ -38,8 +38,8 @@ class FakeResponse:
 
 
 class TestOllamaSearch:
-    @patch("providers.ollama_provider.get_session")
-    @patch("providers.ollama_provider.get_ollama_model_metadata", return_value=None)
+    @patch("ai_model_explorer.providers.ollama_provider.get_session")
+    @patch("ai_model_explorer.providers.ollama_provider.get_ollama_model_metadata", return_value=None)
     def test_search_fixture_pins_order_dedupe_filters_and_pull_counts(
         self,
         mock_meta,
@@ -48,7 +48,7 @@ class TestOllamaSearch:
         mock_session.return_value.get.return_value = FakeResponse(
             text=_fixture("search_results.html")
         )
-        from providers.ollama_provider import search_ollama_models
+        from ai_model_explorer.providers.ollama_provider import search_ollama_models
 
         results, errors, has_more = search_ollama_models(
             "*",
@@ -69,8 +69,8 @@ class TestOllamaSearch:
         assert results[1]["inst"] == "[green]✔[/green]"
         assert mock_meta.call_count == 3
 
-    @patch("providers.ollama_provider.get_session")
-    @patch("providers.ollama_provider.get_ollama_model_metadata", return_value=None)
+    @patch("ai_model_explorer.providers.ollama_provider.get_session")
+    @patch("ai_model_explorer.providers.ollama_provider.get_ollama_model_metadata", return_value=None)
     def test_search_empty_fixture_is_a_genuine_zero_result(
         self,
         _mock_meta,
@@ -79,7 +79,7 @@ class TestOllamaSearch:
         mock_session.return_value.get.return_value = FakeResponse(
             text=_fixture("search_empty.html")
         )
-        from providers.ollama_provider import search_ollama_models
+        from ai_model_explorer.providers.ollama_provider import search_ollama_models
 
         results, errors, has_more = search_ollama_models(
             "*",
@@ -93,8 +93,8 @@ class TestOllamaSearch:
         assert errors == []
         assert has_more is False
 
-    @patch("providers.ollama_provider.get_session")
-    @patch("providers.ollama_provider.get_ollama_model_metadata", return_value=None)
+    @patch("ai_model_explorer.providers.ollama_provider.get_session")
+    @patch("ai_model_explorer.providers.ollama_provider.get_ollama_model_metadata", return_value=None)
     def test_search_unsupported_fixture_reports_structural_parse_failure(
         self,
         _mock_meta,
@@ -103,7 +103,7 @@ class TestOllamaSearch:
         mock_session.return_value.get.return_value = FakeResponse(
             text=_fixture("search_unsupported.html")
         )
-        from providers.ollama_provider import search_ollama_models
+        from ai_model_explorer.providers.ollama_provider import search_ollama_models
 
         results, errors, has_more = search_ollama_models(
             "*",
@@ -118,10 +118,10 @@ class TestOllamaSearch:
         assert errors == [message]
         assert has_more is False
 
-    @patch("providers.ollama_provider.get_session")
+    @patch("ai_model_explorer.providers.ollama_provider.get_session")
     def test_search_network_error(self, mock_session):
         mock_session.return_value.get.side_effect = RequestException("Connection failed")
-        from providers.ollama_provider import search_ollama_models
+        from ai_model_explorer.providers.ollama_provider import search_ollama_models
 
         results, errors, has_more = search_ollama_models(
             "test",
@@ -138,7 +138,7 @@ class TestOllamaSearch:
 
 class TestOllamaDetailParser:
     def test_table_fixture_pins_header_lookup_sizes_and_short_row_handling(self):
-        from providers.ollama_provider import _extract_models_table_rows
+        from ai_model_explorer.providers.ollama_provider import _extract_models_table_rows
 
         rows = _extract_models_table_rows(_fixture("model_table.html"), model_name="llama3")
 
@@ -153,7 +153,7 @@ class TestOllamaDetailParser:
         assert rows[2]["size_gb"] is None
 
     def test_card_fixture_filters_variants_and_prefers_latest(self):
-        from providers.ollama_provider import (
+        from ai_model_explorer.providers.ollama_provider import (
             _extract_models_table_rows,
             _select_preferred_model_variant,
         )
@@ -168,7 +168,7 @@ class TestOllamaDetailParser:
         assert chosen["size_gb"] == pytest.approx(4.7)
 
     def test_empty_detail_fixture_has_no_supported_variant_shape(self):
-        from providers.ollama_provider import _extract_models_table_rows
+        from ai_model_explorer.providers.ollama_provider import _extract_models_table_rows
 
         rows = _extract_models_table_rows(_fixture("empty.html"), model_name="llama3")
 
@@ -176,9 +176,9 @@ class TestOllamaDetailParser:
 
 
 class TestOllamaMetadata:
-    @patch("providers.ollama_provider.cache_db.set_model_cache")
-    @patch("providers.ollama_provider.cache_db.get_model_cache", return_value=None)
-    @patch("providers.ollama_provider.get_session")
+    @patch("ai_model_explorer.providers.ollama_provider.cache_db.set_model_cache")
+    @patch("ai_model_explorer.providers.ollama_provider.cache_db.get_model_cache", return_value=None)
+    @patch("ai_model_explorer.providers.ollama_provider.get_session")
     def test_fetches_preferred_variant_from_table_fixture(
         self,
         mock_session,
@@ -188,7 +188,7 @@ class TestOllamaMetadata:
         mock_session.return_value.get.return_value = FakeResponse(
             text=_fixture("model_table.html")
         )
-        from providers.ollama_provider import get_ollama_model_metadata
+        from ai_model_explorer.providers.ollama_provider import get_ollama_model_metadata
 
         meta = get_ollama_model_metadata("llama3")
 
@@ -198,21 +198,21 @@ class TestOllamaMetadata:
         assert meta["size_gb"] == pytest.approx(4.7)
         mock_cache_set.assert_called_once()
 
-    @patch("providers.ollama_provider.cache_db.get_model_cache", return_value=None)
-    @patch("providers.ollama_provider.get_session")
+    @patch("ai_model_explorer.providers.ollama_provider.cache_db.get_model_cache", return_value=None)
+    @patch("ai_model_explorer.providers.ollama_provider.get_session")
     def test_handles_http_error(self, mock_session, _mock_cache_get):
         mock_session.return_value.get.return_value = FakeResponse(status_code=404)
-        from providers.ollama_provider import get_ollama_model_metadata
+        from ai_model_explorer.providers.ollama_provider import get_ollama_model_metadata
 
         meta = get_ollama_model_metadata("nonexistent")
 
         assert meta is None
 
-    @patch("providers.ollama_provider.cache_db.get_model_cache", return_value=None)
-    @patch("providers.ollama_provider.get_session")
+    @patch("ai_model_explorer.providers.ollama_provider.cache_db.get_model_cache", return_value=None)
+    @patch("ai_model_explorer.providers.ollama_provider.get_session")
     def test_handles_network_error(self, mock_session, _mock_cache_get):
         mock_session.return_value.get.side_effect = RequestException("Network error")
-        from providers.ollama_provider import get_ollama_model_metadata
+        from ai_model_explorer.providers.ollama_provider import get_ollama_model_metadata
 
         meta = get_ollama_model_metadata("test")
 

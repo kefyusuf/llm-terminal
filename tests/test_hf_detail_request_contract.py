@@ -3,10 +3,10 @@ from types import SimpleNamespace
 
 from requests.exceptions import RequestException
 
-import config
-from app.model_details import DetailsController
-from app.search_results_state import SearchResultsState
-from providers import hf_provider
+from ai_model_explorer import config
+from ai_model_explorer.app.model_details import DetailsController
+from ai_model_explorer.app.search_results_state import SearchResultsState
+from ai_model_explorer.providers import hf_provider
 
 REVISION = "a" * 40
 

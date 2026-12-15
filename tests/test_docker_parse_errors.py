@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from requests.exceptions import JSONDecodeError, RequestException
 
-from providers.docker_provider import DockerProvider
+from ai_model_explorer.providers.docker_provider import DockerProvider
 
 
 class FakeResponse:
@@ -60,7 +60,7 @@ def _specs():
 def _search(monkeypatch, response):
     """Run Docker search against one fake response."""
     monkeypatch.setattr(
-        "providers.docker_provider.get_session",
+        "ai_model_explorer.providers.docker_provider.get_session",
         lambda: FakeSession(response),
     )
     return DockerProvider().search("qwen", _specs())
@@ -69,7 +69,7 @@ def _search(monkeypatch, response):
 def _installed(monkeypatch, response):
     """Run Docker installed-model discovery against one fake response."""
     monkeypatch.setattr(
-        "providers.docker_provider.get_session",
+        "ai_model_explorer.providers.docker_provider.get_session",
         lambda: FakeSession(response),
     )
     return DockerProvider().list_installed()
@@ -145,7 +145,7 @@ def test_non_string_model_id_is_contained(monkeypatch):
 def test_supported_response_shapes_remain_compatible(monkeypatch, payload):
     """All currently supported Docker response envelopes should still search normally."""
     monkeypatch.setattr(
-        "providers.docker_provider.enrich_result_with_scores",
+        "ai_model_explorer.providers.docker_provider.enrich_result_with_scores",
         lambda model, _specs: model,
     )
 
@@ -199,7 +199,7 @@ def test_installed_non_200_response_remains_empty(monkeypatch):
 def test_installed_request_failure_remains_empty(monkeypatch):
     """Transport failures should remain contained during installed discovery."""
     monkeypatch.setattr(
-        "providers.docker_provider.get_session",
+        "ai_model_explorer.providers.docker_provider.get_session",
         lambda: FailingSession(RequestException("connection failed")),
     )
 

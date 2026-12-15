@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from downloads import backends
+from ai_model_explorer.downloads import backends
 
 
 class Response:
@@ -99,7 +99,7 @@ def test_ollama_cancel_closes_stream(monkeypatch):
 
 
 def hf_setup(tmp_path, monkeypatch, payload=b"model"):
-    from downloads.preflight import plan_hf_download
+    from ai_model_explorer.downloads.preflight import plan_hf_download
 
     model = {
         "source": "Hugging Face",
@@ -307,7 +307,7 @@ def test_hf_sdk_lock_wait_can_be_cancelled(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("existing", [False, True])
 def test_hf_hash_verification_checks_cancel_between_chunks(tmp_path, monkeypatch, existing):
-    from downloads import preflight
+    from ai_model_explorer.downloads import preflight
 
     payload = b"x" * (2 * 1024 * 1024)
     job, command = hf_setup(tmp_path, monkeypatch, payload)

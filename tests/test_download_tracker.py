@@ -7,8 +7,8 @@ from urllib.error import URLError
 
 import pytest
 
-from app.download_tracker import DownloadTracker
-from downloads.manager import DownloadManager as BackendDownloadManager
+from ai_model_explorer.app.download_tracker import DownloadTracker
+from ai_model_explorer.downloads.manager import DownloadManager as BackendDownloadManager
 
 
 @pytest.fixture
@@ -48,7 +48,7 @@ class TestInit:
             manager.preview_job(model)
 
     def test_unmount_shuts_down_the_owned_downloads(self, manager):
-        from tui_app import AIModelViewer
+        from ai_model_explorer.tui_app import AIModelViewer
 
         backend = MagicMock()
         manager._backend_manager = backend
@@ -128,7 +128,7 @@ class TestEnsureDownloadFields:
     def test_adds_download_fields_from_registry(self, manager):
         manager.download_registry["test-id"] = {"state": "downloading", "label": "Active", "detail": "50%"}
         results = [{"source": "Ollama", "name": "llama3"}]
-        with patch("app.download_tracker.download_target_id", return_value="test-id"):
+        with patch("ai_model_explorer.app.download_tracker.download_target_id", return_value="test-id"):
             changed = manager.ensure_download_fields(results)
         assert changed is True
         assert results[0]["download_state"] == "downloading"
@@ -136,7 +136,7 @@ class TestEnsureDownloadFields:
     def test_no_change_when_already_synced(self, manager):
         manager.download_registry["test-id"] = {"state": "idle", "label": "Idle", "detail": ""}
         results = [{"download_state": "idle", "download_label": "Idle", "download_detail": ""}]
-        with patch("app.download_tracker.download_target_id", return_value="test-id"):
+        with patch("ai_model_explorer.app.download_tracker.download_target_id", return_value="test-id"):
             changed = manager.ensure_download_fields(results)
         assert changed is False
 
@@ -177,46 +177,46 @@ class TestRequestHistoryRefresh:
 
 
 class TestCancelDownload:
-    @patch("downloads.manager.DownloadManager.cancel_job")
+    @patch("ai_model_explorer.downloads.manager.DownloadManager.cancel_job")
     def test_success_returns_ok(self, mock_cancel, manager):
         mock_cancel.return_value = {"job": {}}
         ok, _ = manager.cancel_download({"source": "Ollama", "name": "llama3"})
         assert ok is True
 
-    @patch("downloads.manager.DownloadManager.cancel_job", side_effect=Exception("fail"))
+    @patch("ai_model_explorer.downloads.manager.DownloadManager.cancel_job", side_effect=Exception("fail"))
     def test_failure_returns_error(self, mock_cancel, manager):
         ok, _ = manager.cancel_download({"source": "Ollama", "name": "llama3"})
         assert ok is False
 
 
 class TestStartDownload:
-    @patch("downloads.manager.DownloadManager.create_job")
+    @patch("ai_model_explorer.downloads.manager.DownloadManager.create_job")
     def test_queues_download(self, mock_create, manager):
         mock_create.return_value = {"queued": True}
         ok, msg = manager.start_download({"source": "HF", "name": "qwen"})
         assert ok is True
         assert "queued" in msg.lower()
 
-    @patch("downloads.manager.DownloadManager.create_job")
+    @patch("ai_model_explorer.downloads.manager.DownloadManager.create_job")
     def test_canonical_huggingface_source_is_downloadable(self, mock_create, manager):
         mock_create.return_value = {"queued": True}
         ok, _ = manager.start_download({"source": "Hugging Face", "name": "qwen"})
         assert ok is True
 
-    @patch("downloads.manager.DownloadManager.create_job")
+    @patch("ai_model_explorer.downloads.manager.DownloadManager.create_job")
     def test_non_downloadable_provider_is_rejected_before_submission(self, mock_create, manager):
         ok, msg = manager.start_download({"source": "LM Studio", "name": "local-model"})
         assert ok is False
         assert "not supported" in msg.lower()
         mock_create.assert_not_called()
 
-    @patch("downloads.manager.DownloadManager.create_job", side_effect=RuntimeError("closed"))
+    @patch("ai_model_explorer.downloads.manager.DownloadManager.create_job", side_effect=RuntimeError("closed"))
     def test_closed_manager_reports_error(self, mock_create, manager):
         ok, message = manager.start_download({"source": "Ollama", "name": "llama3"})
         assert ok is False
         assert "closed" in message
 
-    @patch("downloads.manager.DownloadManager.create_job", side_effect=Exception("fail"))
+    @patch("ai_model_explorer.downloads.manager.DownloadManager.create_job", side_effect=Exception("fail"))
     def test_create_fails(self, mock_create, manager):
         ok, _ = manager.start_download({"source": "Ollama", "name": "llama3"})
         assert ok is False
@@ -225,7 +225,7 @@ class TestStartDownload:
 class TestDeleteEntry:
     def test_hf_data_removal_is_owned_by_backend(self, manager):
         manager.download_registry["test-id"] = {"state": "completed", "source": "Hugging Face"}
-        with patch("downloads.manager.DownloadManager.delete_job") as remove:
+        with patch("ai_model_explorer.downloads.manager.DownloadManager.delete_job") as remove:
             ok, _, _, _ = manager.delete_entry("test-id", delete_data=True)
         assert ok
         remove.assert_called_once_with("test-id", delete_data=True)
@@ -233,7 +233,7 @@ class TestDeleteEntry:
     def test_ollama_rm_is_skipped_for_names_that_look_like_flags(self, manager):
         manager.download_registry["bad-id"] = {"state": "completed", "source": "Ollama", "name": "--all"}
         with (
-            patch("downloads.manager.DownloadManager.delete_job"),
+            patch("ai_model_explorer.downloads.manager.DownloadManager.delete_job"),
             patch("subprocess.run") as run,
         ):
             ok, message, _, _ = manager.delete_entry("bad-id", delete_data=True)
@@ -244,7 +244,7 @@ class TestDeleteEntry:
     def test_ollama_rm_runs_for_valid_names(self, manager):
         manager.download_registry["ok-id"] = {"state": "completed", "source": "Ollama", "name": "llama3"}
         with (
-            patch("downloads.manager.DownloadManager.delete_job"),
+            patch("ai_model_explorer.downloads.manager.DownloadManager.delete_job"),
             patch("subprocess.run", return_value=MagicMock(returncode=0, stderr="")) as run,
         ):
             manager.delete_entry("ok-id", delete_data=True)
@@ -252,22 +252,22 @@ class TestDeleteEntry:
 
     def test_deletes_idle_entry(self, manager):
         manager.download_registry["test-id"] = {"state": "completed", "source": "Ollama", "name": "llama3"}
-        with patch("downloads.manager.DownloadManager.delete_job"):
+        with patch("ai_model_explorer.downloads.manager.DownloadManager.delete_job"):
             ok, _, _, _ = manager.delete_entry("test-id", delete_data=False)
         assert ok is True
         assert "test-id" not in manager.download_registry
 
     def test_returns_none_keys_on_delete_failure(self, manager):
         manager.download_registry["test-id"] = {"state": "idle"}
-        with patch("downloads.manager.DownloadManager.delete_job", side_effect=Exception("fail")):
+        with patch("ai_model_explorer.downloads.manager.DownloadManager.delete_job", side_effect=Exception("fail")):
             ok, _, keys, _ = manager.delete_entry("test-id")
         assert ok is False
         assert keys is None
 
 
 class TestPollJobs:
-    @patch("downloads.manager.DownloadManager.list_jobs")
-    @patch("downloads.manager.DownloadManager.get_active_download_debug")
+    @patch("ai_model_explorer.downloads.manager.DownloadManager.list_jobs")
+    @patch("ai_model_explorer.downloads.manager.DownloadManager.get_active_download_debug")
     def test_returns_jobs_and_debug(self, mock_debug, mock_jobs, manager):
         mock_jobs.return_value = [{"target_id": "x", "status": "running"}]
         mock_debug.return_value = {"count": 1}
@@ -276,8 +276,8 @@ class TestPollJobs:
         assert debug == {"count": 1}
         assert manager.take_poll_status_message() is None
 
-    @patch("downloads.manager.DownloadManager.list_jobs", side_effect=URLError("offline"))
-    @patch("downloads.manager.DownloadManager.get_active_download_debug", return_value={"count": 0})
+    @patch("ai_model_explorer.downloads.manager.DownloadManager.list_jobs", side_effect=URLError("offline"))
+    @patch("ai_model_explorer.downloads.manager.DownloadManager.get_active_download_debug", return_value={"count": 0})
     def test_expected_jobs_failure_surfaces_stale_status_once(
         self, mock_debug, mock_jobs, manager
     ):
@@ -292,8 +292,8 @@ class TestPollJobs:
         manager.poll_jobs()
         assert manager.take_poll_status_message() is None
 
-    @patch("downloads.manager.DownloadManager.list_jobs")
-    @patch("downloads.manager.DownloadManager.get_active_download_debug", return_value={"count": 0})
+    @patch("ai_model_explorer.downloads.manager.DownloadManager.list_jobs")
+    @patch("ai_model_explorer.downloads.manager.DownloadManager.get_active_download_debug", return_value={"count": 0})
     def test_success_after_poll_failure_surfaces_one_recovery_status(
         self, mock_debug, mock_jobs, manager
     ):
@@ -314,7 +314,7 @@ class TestPollJobs:
         assert manager.take_poll_status_message() is None
 
     @patch(
-        "downloads.manager.DownloadManager.list_jobs",
+        "ai_model_explorer.downloads.manager.DownloadManager.list_jobs",
         side_effect=AssertionError("programming bug"),
     )
     def test_unexpected_jobs_failure_is_not_silently_swallowed(self, mock_jobs, manager):
@@ -338,8 +338,8 @@ class TestSyncJobs:
         assert manager.download_cell_text({"download_state": "downloading",
                                            "download_detail": entry["detail"]}) == "[yellow]50%[/yellow]"
 
-    @patch("downloads.manager.DownloadManager.list_jobs")
-    @patch("app.download_tracker.download_target_id", side_effect=lambda x: x.get("id", x.get("source", "?")))
+    @patch("ai_model_explorer.downloads.manager.DownloadManager.list_jobs")
+    @patch("ai_model_explorer.app.download_tracker.download_target_id", side_effect=lambda x: x.get("id", x.get("source", "?")))
     def test_sync_populates_registry(self, mock_dtid, mock_list, manager):
         mock_list.return_value = [
             {"target_id": "hf:test/model", "source": "HF", "publisher": "meta", "name": "llama", "status": "completed"},

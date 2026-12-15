@@ -4,9 +4,9 @@ import asyncio
 
 from textual.widgets import DataTable
 
-import tui_app as tui_module
-from app.modals import PlanModeModal
-from tui_app import AIModelViewer
+from ai_model_explorer import tui_app as tui_module
+from ai_model_explorer.app.modals import PlanModeModal
+from ai_model_explorer.tui_app import AIModelViewer
 
 
 class _DummyMonitor:
@@ -50,9 +50,9 @@ def _model(name: str = "qwen2.5:7b") -> dict:
 
 
 def _configure_mounted_test_app(monkeypatch) -> None:
-    monkeypatch.setattr("app.status_bar.HardwareMonitor", _DummyMonitor)
+    monkeypatch.setattr("ai_model_explorer.app.status_bar.HardwareMonitor", _DummyMonitor)
     monkeypatch.setattr(
-        "app.search_controller.get_provider_filter_labels",
+        "ai_model_explorer.app.search_controller.get_provider_filter_labels",
         lambda: ["Ollama", "Hugging Face"],
     )
     monkeypatch.setattr(tui_module.AIModelViewer, "_smoke_mode_enabled", lambda _self: True)

@@ -1,8 +1,8 @@
 """HF detail enrichment refreshes the size used for scoring (#189)."""
 
-from core import cache_db
-from core.scoring import enrich_result_with_scores
-from providers.hf_provider import enrich_hf_model_details
+from ai_model_explorer.core import cache_db
+from ai_model_explorer.core.scoring import enrich_result_with_scores
+from ai_model_explorer.providers.hf_provider import enrich_hf_model_details
 
 SPECS = {
     "has_gpu": True,
@@ -16,7 +16,7 @@ SPECS = {
 
 def test_cached_exact_size_updates_size_gb_and_scores(tmp_path, monkeypatch):
     db_path = tmp_path / "cache.db"
-    monkeypatch.setattr("config.settings.cache_db_path", db_path)
+    monkeypatch.setattr("ai_model_explorer.config.settings.cache_db_path", db_path)
     monkeypatch.setattr(cache_db, "_cache_db_path", db_path)
     cache_db._close_conn()
     try:

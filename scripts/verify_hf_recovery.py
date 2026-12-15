@@ -49,12 +49,12 @@ def run_trial(args):
     import huggingface_hub
     from huggingface_hub import HfApi
 
-    import config
-    from core.artifacts import hf_artifact_metadata
-    from downloads.download_manager import build_download_command
-    from downloads.manager import DownloadManager
-    from downloads.preflight import verify_hf_artifact
-    from downloads.store import DownloadStore
+    from ai_model_explorer import config
+    from ai_model_explorer.core.artifacts import hf_artifact_metadata
+    from ai_model_explorer.downloads.download_manager import build_download_command
+    from ai_model_explorer.downloads.manager import DownloadManager
+    from ai_model_explorer.downloads.preflight import verify_hf_artifact
+    from ai_model_explorer.downloads.store import DownloadStore
 
     config.settings.hf_models_dir = root / "models"
     config.settings.hf_token = None

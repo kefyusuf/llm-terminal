@@ -1,6 +1,6 @@
 ---
 generated: true
-generated_from: 06999f96fa592af2ec183a4beb39713ef493b70d
+generated_from: dd7e3bf914b210149e50c023fc48ade5b2ee2876
 generated_at: 2026-12-15
 generator: .agents/prompts/refresh-context.md@v1
 sources: [pyproject.toml, scripts/dev.py, .github/workflows/ci.yml]
@@ -14,7 +14,7 @@ entries here by hand.
 
 ## Security (#187)
 
-- `hf_token` is a plain `str` in `config.py`, not `SecretStr`; there is
+- `hf_token` is a plain `str` in `src/ai_model_explorer/config.py`, not `SecretStr`; there is
   no shared redaction helper, and some exception text is persisted or
   displayed raw (for example download error truncation in the manager).
 - Endpoint/pull-name/scrape hardening landed (#228, #209); secret
@@ -22,32 +22,32 @@ entries here by hand.
 
 ## Concurrency (#188)
 
-- Neither SQLite store sets WAL or `busy_timeout`; `core/cache_db.py`
+- Neither SQLite store sets WAL or `busy_timeout`; `src/ai_model_explorer/core/cache_db.py`
   cursors are sometimes consumed after the lock is released, and
-  `downloads/store.py` opens a fresh connection per operation.
+  `src/ai_model_explorer/downloads/store.py` opens a fresh connection per operation.
 - `recover_interrupted_jobs()` resets queued/running jobs
   unconditionally at manager startup — unsafe with two processes
   sharing one download DB (no OS lock/lease).
 - `DownloadManager` cleanup is not in `finally` blocks: a failing
   store update can leak `_running`/`_progress` state; the manager lock
   is held across some SQLite I/O.
-- `core/http_client.py` keeps one module-global session with no lock
+- `src/ai_model_explorer/core/http_client.py` keeps one module-global session with no lock
   and no production caller of `close_session()`.
-- `search/search_cache.py` has no lock and returns live mutable entry
-  dicts; `api_server.py` keeps the monitor as a class attribute instead
+- `src/ai_model_explorer/search/search_cache.py` has no lock and returns live mutable entry
+  dicts; `src/ai_model_explorer/api_server.py` keeps the monitor as a class attribute instead
   of the per-instance pattern used for provider discovery.
 
 ## TUI (#191)
 
-- Some blocking I/O still runs on the UI thread (`tui_app.py` mount-time
+- Some blocking I/O still runs on the UI thread (`src/ai_model_explorer/tui_app.py` mount-time
   cache init, synchronous download start/cancel in
-  `app/download_controller.py`, clipboard copy in `app/modals.py`).
+  `src/ai_model_explorer/app/download_controller.py`, clipboard copy in `src/ai_model_explorer/app/modals.py`).
 - Worker `_running` flags are reset only inside `call_from_thread`
   applies (no try/finally guards); one worker reads mutable current-page
   state instead of its captured page; the startup Ollama warning races
   async system-info refresh.
 - Theme setting is stored but not applied at startup, and cycling
-  accumulates CSS sources (`app/view_layout.py`); no `Escape` binding
+  accumulates CSS sources (`src/ai_model_explorer/app/view_layout.py`); no `Escape` binding
   in modals; fixed-width modal/pagination layouts overflow 80×24;
   several low-contrast tokens; download polling runs even with zero
   active downloads.
@@ -55,18 +55,18 @@ entries here by hand.
 ## Architecture (#194)
 
 - Search/filter/sort is unified only for the TUI
-  (`search/search_orchestrator.py`); CLI and REST call provider
+  (`src/ai_model_explorer/search/search_orchestrator.py`); CLI and REST call provider
   functions directly with their own sorting/iteration.
 - `HuggingFaceProvider` and `OllamaProvider` do not inherit
   `BaseProvider` (Docker/LM Studio/MLX do).
 - Rich markup strings leak into core/downloads return values
-  (`core/utils.py`, `core/models.py`, `downloads/download_status.py`).
-- `core/logging_.py` `setup_logging()` has no callers (and its log-dir
+  (`src/ai_model_explorer/core/utils.py`, `src/ai_model_explorer/core/models.py`, `src/ai_model_explorer/downloads/download_status.py`).
+- `src/ai_model_explorer/core/logging_.py` `setup_logging()` has no callers (and its log-dir
   creation lacks `parents=True`); the API server still duplicates the
-  threaded-server class from `core/http_server.py`.
+  threaded-server class from `src/ai_model_explorer/core/http_server.py`.
 - Dead code: `DownloadStore.has_active_jobs` /
   `get_execution_metadata` have no callers; a tracked `__pycache__`
-  artifact sits under `downloads/`.
+  artifact sits under `src/ai_model_explorer/downloads/`.
 
 ## Packaging (#193)
 

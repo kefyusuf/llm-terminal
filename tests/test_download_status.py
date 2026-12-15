@@ -1,4 +1,4 @@
-from downloads.download_status import (
+from ai_model_explorer.downloads.download_status import (
     is_active_state,
     label_for_state,
     map_service_job_status,

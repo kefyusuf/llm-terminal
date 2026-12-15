@@ -1,4 +1,4 @@
-from core import utils
+from ai_model_explorer.core import utils
 
 
 def test_extract_params_detects_billions():

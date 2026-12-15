@@ -2,8 +2,8 @@ from unittest.mock import patch
 
 import pytest
 
-from providers.capabilities import get_provider_capabilities
-from providers.hf_provider import HuggingFaceProvider
+from ai_model_explorer.providers.capabilities import get_provider_capabilities
+from ai_model_explorer.providers.hf_provider import HuggingFaceProvider
 
 
 def _specs():
@@ -26,7 +26,7 @@ def test_exact_full_final_page_does_not_report_more_pages():
     """A full final page must not imply another page without lookahead."""
     provider = HuggingFaceProvider(model_info_cache={})
     with patch(
-        "providers.hf_provider.search_hf_models",
+        "ai_model_explorer.providers.hf_provider.search_hf_models",
         return_value=(_results(5), [], False),
     ):
         result = provider.search("test", _specs(), limit=5, page=2)
@@ -39,7 +39,7 @@ def test_lookahead_result_reports_more_and_is_not_exposed():
     """One lookahead item should enable Next without leaking into results."""
     provider = HuggingFaceProvider(model_info_cache={})
     with patch(
-        "providers.hf_provider.search_hf_models",
+        "ai_model_explorer.providers.hf_provider.search_hf_models",
         return_value=(_results(6), [], True),
     ):
         result = provider.search("test", _specs(), limit=5, page=2)
@@ -52,7 +52,7 @@ def test_provider_rejects_legacy_two_item_page_info_response():
     """The paginated provider adapter must fail if page metadata is missing."""
     provider = HuggingFaceProvider(model_info_cache={})
     with (
-        patch("providers.hf_provider.search_hf_models", return_value=(_results(5), [])),
+        patch("ai_model_explorer.providers.hf_provider.search_hf_models", return_value=(_results(5), [])),
         pytest.raises(ValueError),
     ):
         provider.search("test", _specs(), limit=5, page=2)
@@ -79,7 +79,7 @@ def test_parse_failure_does_not_pull_lookahead_into_current_page():
     ]
 
     provider = HuggingFaceProvider(model_info_cache={})
-    with patch("providers.hf_provider.HfApi.list_models", return_value=raw_models):
+    with patch("ai_model_explorer.providers.hf_provider.HfApi.list_models", return_value=raw_models):
         result = provider.search("test", _specs(), limit=5, page=0)
 
     assert [item["id"] for item in result.results] == [
@@ -105,7 +105,7 @@ def test_hf_results_mark_installed_state_unavailable_from_capabilities():
     assert get_provider_capabilities("huggingface").lists_installed is False
 
     provider = HuggingFaceProvider(model_info_cache={})
-    with patch("providers.hf_provider.HfApi.list_models", return_value=[FakeModel()]):
+    with patch("ai_model_explorer.providers.hf_provider.HfApi.list_models", return_value=[FakeModel()]):
         result = provider.search("test", _specs(), limit=5, page=0)
 
     assert len(result.results) == 1

@@ -6,7 +6,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from providers.discovery import ProviderDiscovery
+from ai_model_explorer.providers.discovery import ProviderDiscovery
 
 
 class Clock:

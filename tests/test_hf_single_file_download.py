@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from downloads.download_manager import build_download_command
+from ai_model_explorer.downloads.download_manager import build_download_command
 
 
 def test_hf_download_command_carries_selected_target_file():
