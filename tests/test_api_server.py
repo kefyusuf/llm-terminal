@@ -69,9 +69,9 @@ def api_server():
         return fake_hf_results, []
 
     patchers = [
-        patch("api_server.search_ollama_models", side_effect=fake_search_ollama_models),
-        patch("api_server.search_hf_models", side_effect=fake_search_hf_models),
-        patch("api_server.get_installed_ollama_models", return_value=[]),
+        patch("providers.ollama_provider.search_ollama_models", side_effect=fake_search_ollama_models),
+        patch("providers.hf_provider.search_hf_models", side_effect=fake_search_hf_models),
+        patch("providers.ollama_provider.get_installed_ollama_models", return_value=[]),
         patch(
             "api_server.detect_available_providers",
             return_value={

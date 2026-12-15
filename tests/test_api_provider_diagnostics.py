@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-import api_server
+import providers.hf_provider as hf_provider
+import providers.ollama_provider as ollama_provider
 from api_server import ModelAPIHandler
 from core.errors import ProviderError
 
@@ -57,9 +58,9 @@ def _run_models(
     hf_search=_empty_hf,
 ):
     """Run the REST models handler with deterministic provider doubles."""
-    monkeypatch.setattr(api_server, "get_installed_ollama_models", lambda: [])
-    monkeypatch.setattr(api_server, "search_ollama_models", ollama_search)
-    monkeypatch.setattr(api_server, "search_hf_models", hf_search)
+    monkeypatch.setattr(ollama_provider, "get_installed_ollama_models", lambda: [])
+    monkeypatch.setattr(ollama_provider, "search_ollama_models", ollama_search)
+    monkeypatch.setattr(hf_provider, "search_hf_models", hf_search)
 
     handler = CapturingHandler()
     ModelAPIHandler._handle_models(

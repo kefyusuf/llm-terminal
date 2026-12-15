@@ -7,6 +7,7 @@ import json
 import pytest
 
 import cli as cli_module
+import providers.hf_provider as hf_provider
 import providers.ollama_provider as ollama_provider
 
 
@@ -88,7 +89,7 @@ def test_search_surfaces_selected_provider_error_and_keeps_partial_results(monke
         raise AssertionError("Hugging Face should not run for provider=ollama")
 
     monkeypatch.setattr(ollama_provider, "search_ollama_models", ollama_search)
-    monkeypatch.setattr(cli_module, "_search_hf_models", unexpected_hf)
+    monkeypatch.setattr(hf_provider, "search_hf_models", unexpected_hf)
 
     cli_module.search.callback("qwen", "ollama", 5, "composite")
 
@@ -106,8 +107,8 @@ def test_fit_preserves_ollama_then_hf_warning_order(monkeypatch, capsys):
         lambda *_args, **_kwargs: ([], ["Ollama unavailable"], False),
     )
     monkeypatch.setattr(
-        cli_module,
-        "_search_hf_models",
+        hf_provider,
+        "search_hf_models",
         lambda *_args, **_kwargs: ([], ["Hugging Face rate-limited"]),
     )
 
@@ -131,8 +132,8 @@ def test_recommend_json_keeps_stdout_valid_and_warnings_on_stderr(monkeypatch, c
         lambda *_args, **_kwargs: ([], ["Ollama transport failed"], False),
     )
     monkeypatch.setattr(
-        cli_module,
-        "_search_hf_models",
+        hf_provider,
+        "search_hf_models",
         lambda *_args, **_kwargs: (
             [
                 {
@@ -196,7 +197,7 @@ def test_recommend_json_remains_valid_at_narrow_terminal_width(monkeypatch):
         },
         {},
     )
-    monkeypatch.setattr(cli_module, "_search_hf_models", lambda *args, **kwargs: ([row], []))
+    monkeypatch.setattr(hf_provider, "search_hf_models", lambda *args, **kwargs: ([row], []))
     result = CliRunner().invoke(cli_module.cli, ["recommend", "--json"])
     assert result.exit_code == 0, result.output
     payload = json.loads(result.output)
