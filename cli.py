@@ -83,7 +83,9 @@ def get_version() -> str:
 @click.version_option(get_version(), "-V", "--version", prog_name="ai-model-explorer")
 def cli():
     """AI Model Explorer - Terminal UI for discovering local LLM models."""
-    pass
+    from core.logging_ import setup_logging
+
+    setup_logging()
 
 
 @cli.command()

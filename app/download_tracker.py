@@ -14,6 +14,7 @@ from downloads.download_history import (
 from downloads.download_lifecycle import (
     entry_identity_keys,
     is_valid_ollama_model_name,
+    remove_ollama_model,
     should_cancel_before_delete,
     should_delete_ollama_data,
     trim_download_registry,
@@ -428,32 +429,7 @@ class DownloadTracker:
         ):
             messages.append(_INVALID_OLLAMA_NAME_MESSAGE)
         elif should_delete_ollama_data(delete_data, source, model_name):
-            import subprocess
-
-            try:
-                result = subprocess.run(
-                    ["ollama", "rm", model_name],
-                    capture_output=True,
-                    text=True,
-                    timeout=10,
-                )
-                if result.returncode == 0:
-                    messages.append(f"Deleted model data: {model_name}")
-                else:
-                    result2 = subprocess.run(
-                        ["ollama", "rm", f"{model_name.split(':', 1)[0]}:latest"],
-                        capture_output=True,
-                        text=True,
-                        timeout=10,
-                    )
-                    if result2.returncode == 0:
-                        messages.append(f"Deleted model data: {model_name}:latest")
-                    else:
-                        messages.append(f"Could not delete model data: {result2.stderr.strip()}")
-            except subprocess.TimeoutExpired:
-                messages.append(f"Timeout deleting model data: {model_name}")
-            except Exception as e:
-                messages.append(f"Delete model data error: {e!s}")
+            messages.append(remove_ollama_model(model_name))
 
         try:
             if delete_data and source == "hugging face":

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import shlex
+import subprocess
 from collections.abc import Callable
 from typing import Any
 
@@ -33,6 +34,32 @@ def is_valid_ollama_model_name(name: object) -> bool:
 def ollama_run_command(name: str) -> str:
     """Return a copyable ``ollama run`` command with the model name shell-quoted."""
     return f"ollama run {shlex.quote(name)}"
+
+
+def remove_ollama_model(name: str, timeout: float = 10) -> str:
+    """Remove local Ollama model data via the CLI; return a user-facing detail.
+
+    Tries ``ollama rm <name>``, then falls back to ``<name>:latest``, matching
+    the tracker's previous inline behavior. Callers must validate the name
+    with :func:`is_valid_ollama_model_name` first.
+    """
+    try:
+        result = subprocess.run(
+            ["ollama", "rm", name], capture_output=True, text=True, timeout=timeout
+        )
+        if result.returncode == 0:
+            return f"Deleted model data: {name}"
+        fallback = f"{name.split(':', 1)[0]}:latest"
+        result2 = subprocess.run(
+            ["ollama", "rm", fallback], capture_output=True, text=True, timeout=timeout
+        )
+        if result2.returncode == 0:
+            return f"Deleted model data: {name}:latest"
+        return f"Could not delete model data: {result2.stderr.strip()}"
+    except subprocess.TimeoutExpired:
+        return f"Timeout deleting model data: {name}"
+    except Exception as exc:
+        return f"Delete model data error: {exc}"
 
 
 def should_delete_ollama_data(delete_data: bool, source: str, model_name: str) -> bool:

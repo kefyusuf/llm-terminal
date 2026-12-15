@@ -61,7 +61,7 @@ llm-terminal/
   App exit cancels and joins workers. Startup marks abandoned queued/running jobs
   interrupted; submitting again resumes retained HF partial files or Ollama pulls.
 
-The runtime viewer adds asynchronous startup, provider selectors, live-first stale-cache fallback, and table-content consistency checks over the base TUI. Inspect this inheritance chain before changing a method in `tui_app.py`: the runtime may override it.
+`tui_app.py` is a thin Textual shell; behavior lives in the controllers above (asynchronous startup, provider selectors, live-first stale-cache fallback, table-content consistency). Change the controller that owns the behavior rather than adding methods to the app shell.
 
 Search results use `providers.base.SearchResult` and model dictionaries described by `core.models.ModelResult`. The orchestrator returns `SearchOutcome`; the TUI applies it to `app/search_results_state.py` and renders it through `results/` helpers. Provider capabilities, rather than result counts, govern pagination and download support.
 

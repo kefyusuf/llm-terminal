@@ -14,7 +14,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import socketserver
 import sys
 import threading
 import urllib.request
@@ -26,6 +25,7 @@ from loguru import logger
 import config
 from core.errors import ProviderError
 from core.hardware import HardwareMonitor
+from core.http_server import LocalThreadingHTTPServer
 from core.model_intelligence import plan_hardware_for_model
 from core.scoring import score_model
 from core.utils import (
@@ -166,8 +166,8 @@ class ModelAPIHandler(BaseHTTPRequestHandler):
         return self.server.monitor
 
     def log_message(self, format, *args):
-        """Suppress default request logging to stderr."""
-        pass
+        """Emit structured request logs through the shared logger (#194)."""
+        logger.debug("http {} {} -> {}", self.command, self.path, format % args)
 
     def _json_response(self, data, status=200):
         body = json.dumps(data, default=str).encode("utf-8")
@@ -447,18 +447,11 @@ class _SmokeHardwareMonitor:
         return {}
 
 
-class _LocalThreadingHTTPServer(ThreadingHTTPServer):
-    """HTTP server that binds locally without reverse/FQDN resolution."""
+class _LocalThreadingHTTPServer(LocalThreadingHTTPServer):
+    """API server state (monitor + provider discovery) on the shared local server."""
 
     provider_discovery: ProviderDiscovery
     monitor: HardwareMonitor | _SmokeHardwareMonitor
-
-    def server_bind(self) -> None:
-        """Bind the listening socket without the stdlib HTTPServer FQDN lookup."""
-        socketserver.TCPServer.server_bind(self)
-        host, port = self.server_address[:2]
-        self.server_name = str(host)
-        self.server_port = int(port)
 
 
 def create_server(
@@ -545,6 +538,9 @@ def build_arg_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     """Run API smoke mode or start the configured REST server."""
+    from core.logging_ import setup_logging
+
+    setup_logging()
     args = build_arg_parser().parse_args(sys.argv[1:] if argv is None else argv)
     if smoke_mode_enabled():
         return run_smoke_check()

@@ -240,12 +240,6 @@ class DownloadStore:
             ).fetchall()
         return [self._row_to_dict(row) for row in rows]
 
-    def has_active_jobs(self):
-        with self.lock, self._connect() as conn:
-            return conn.execute(
-                "SELECT 1 FROM jobs WHERE status IN ('queued', 'running', 'canceling') LIMIT 1"
-            ).fetchone() is not None
-
     def get_job_by_target(self, target_id):
         with self.lock, self._connect() as conn:
             row = conn.execute("SELECT * FROM jobs WHERE target_id = ?", (target_id,)).fetchone()
@@ -264,9 +258,6 @@ class DownloadStore:
     def reserved_download_bytes(self, exclude_target=None):
         with self.lock, self._connect() as conn:
             return self._reserved_bytes(conn, exclude_target)
-
-    def get_execution_metadata(self, target_id):
-        return self.get_job_by_target(target_id)
 
     def upsert_job(self, model, *, models_dir=None):
         target_id = download_target_id(model)

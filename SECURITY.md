@@ -13,7 +13,12 @@ candidate CI result. Qualify the specific source and distribution hashes before
 using a fix; promotion still requires the release gates in
 [release readiness](docs/release-readiness.md).
 
-Download-service transport is restricted to loopback. Optional bearer-token
-configuration does not make a remote plaintext bind supported. Model artifacts
-and upstream declarations remain untrusted inputs; license metadata is not
-permission and transfer validation is not model-format or inference approval.
+The REST API (`api_server.py`) binds to loopback only, rejects requests whose
+`Host` header does not name the local server, and has no authentication or
+TLS — do not expose it beyond loopback. Downloads run in-process
+(`downloads/manager.py`); there is no separate download service or bearer
+token. Provider endpoint URLs from settings/environment are validated as
+plain http(s) base URLs, and external command inputs (model names, file
+names, revisions) are validated before use. Model artifacts and upstream
+declarations remain untrusted inputs; license metadata is not permission
+and transfer validation is not model-format or inference approval.
