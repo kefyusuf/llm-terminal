@@ -31,9 +31,9 @@ def test_blocked_download_explains_insufficient_disk_without_scrolling(viewport)
             await pilot.pause()
             assert modal.query_one("#download-btn", Button).disabled
             notice = modal.query_one("#download-block-reason", Label)
-            assert "Insufficient disk space" in str(notice.renderable)
-            assert "340.7 GiB" in str(notice.renderable)
-            assert "142.3 GiB" in str(notice.renderable)
+            assert "Insufficient disk space" in str(notice.render())
+            assert "340.7 GiB" in str(notice.render())
+            assert "142.3 GiB" in str(notice.render())
             container = modal.query_one("#modal-container")
             for scroll_to_end in [False, True]:
                 if scroll_to_end:
@@ -65,7 +65,7 @@ def test_blocked_download_has_actionable_plan_feedback(status, message):
             await pilot.pause()
             assert modal.query_one("#download-btn", Button).disabled
             notice = modal.query_one("#download-block-reason", Label)
-            assert message in str(notice.renderable)
+            assert message in str(notice.render())
             assert notice.region.bottom <= modal.query_one("#button-row").region.y
 
     asyncio.run(run())

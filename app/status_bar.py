@@ -48,7 +48,7 @@ class StatusController:
 
     def text(self):
         try:
-            return self.app.query_one("#status-bar", Static).renderable
+            return str(self.app.query_one("#status-bar", Static).render())
         except Exception:
             return None
 

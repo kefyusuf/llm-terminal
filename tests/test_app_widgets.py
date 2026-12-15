@@ -20,7 +20,7 @@ def test_system_info_widget_update_info_contains_cpu():
         },
         ollama_running=True,
     )
-    rendered = str(widget.renderable)
+    rendered = str(widget.render())
     assert "TestCPU" in rendered
 
 
@@ -38,7 +38,7 @@ def test_system_info_widget_shows_ollama_running():
         },
         ollama_running=True,
     )
-    rendered = str(widget.renderable)
+    rendered = str(widget.render())
     assert "running" in rendered
 
 
@@ -56,5 +56,5 @@ def test_system_info_widget_shows_ollama_stopped():
         },
         ollama_running=False,
     )
-    rendered = str(widget.renderable)
+    rendered = str(widget.render())
     assert "stopped" in rendered

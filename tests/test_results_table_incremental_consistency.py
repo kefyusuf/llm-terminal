@@ -61,7 +61,7 @@ def test_terminal_download_snapshot_refreshes_history_and_owned_status(terminal_
             app.downloads.apply_poll_snapshot([job], None, None)
             await pilot.pause()
             status = app.query_one("#status-bar", Static)
-            assert status.renderable == "1 download(s) active"
+            assert status.render() == "1 download(s) active"
             if independent_status:
                 app.update_status("Search completed")
             app.dl.download_history_refresh_pending = False
@@ -76,7 +76,7 @@ def test_terminal_download_snapshot_refreshes_history_and_owned_status(terminal_
             assert "Downloading" not in str(history.get_row_at(0)[3])
             assert str(history.get_row_at(0)[4]) == "Finished"
             expected = "Search completed" if independent_status else "No active downloads"
-            assert status.renderable == expected
+            assert status.render() == expected
 
     asyncio.run(run())
 

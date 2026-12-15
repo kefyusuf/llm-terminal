@@ -26,10 +26,13 @@ def _label_texts(screen) -> list[str]:
     """Plain text of each label, parsing string content as Rich markup like Textual does."""
     texts = []
     for label in screen.query(Label):
-        content = label.renderable
-        text = Text.from_markup(content) if isinstance(content, str) else content
-        assert isinstance(text, Text)
-        texts.append(text.plain)
+        content = label.render()
+        if isinstance(content, str):
+            texts.append(Text.from_markup(content).plain)
+        elif isinstance(content, Text):
+            texts.append(content.plain)
+        else:  # textual.content.Content (Textual >=1): str() is the plain text
+            texts.append(str(content))
     return texts
 
 

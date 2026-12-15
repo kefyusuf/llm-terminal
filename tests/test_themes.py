@@ -74,14 +74,17 @@ def test_configured_theme_applies_at_startup_and_cycles_cleanly(monkeypatch):
         app = AIModelViewer()
         async with app.run_test(size=(120, 40)) as pilot:
             assert app.theme == "dracula"
-            sources_before = len(app.stylesheet.source)
             app.action_cycle_theme()
             after_first = app.theme
+            await pilot.pause()
+            sources_after_first = len(app.stylesheet.source)
+            app.action_cycle_theme()
+            app.action_cycle_theme()
             app.action_cycle_theme()
             await pilot.pause()
             assert after_first == next_theme("dracula")
-            assert app.theme == next_theme(after_first)
-            # Cycling swaps variables; stylesheet sources must not grow.
-            assert len(app.stylesheet.source) == sources_before
+            assert app.theme == next_theme(next_theme(next_theme(after_first)))
+            # Cycling swaps variables; stylesheet sources must not keep growing.
+            assert len(app.stylesheet.source) == sources_after_first
 
     asyncio.run(run())

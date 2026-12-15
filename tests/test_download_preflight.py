@@ -211,7 +211,7 @@ def test_unknown_size_ui_click_is_explicit_acknowledgement():
         async with app.run_test(size=(80, 50)) as pilot:
             app.push_screen(ModelDetailModal(model))
             await pilot.pause()
-            assert "example" in str(app.screen.query_one("#download-plan-info", Label).renderable)
+            assert "example" in str(app.screen.query_one("#download-plan-info", Label).render())
             button = app.screen.query_one("#download-btn", Button)
             assert not button.disabled
             button.scroll_visible()
