@@ -37,8 +37,7 @@ from core.utils import (
 from providers import detect_available_providers
 from providers.capabilities import get_all_provider_capabilities
 from providers.discovery import ProviderDiscovery
-from providers.hf_provider import search_hf_models
-from providers.ollama_provider import get_installed_ollama_models, search_ollama_models
+from search.search_service import search_models
 
 API_VERSION = "1.0"
 DEFAULT_HOST = "127.0.0.1"
@@ -277,47 +276,20 @@ class ModelAPIHandler(BaseHTTPRequestHandler):
             return self._error(f"Invalid 'sort' parameter '{sort_by}'.", 400)
 
         specs = self.monitor.get_specs()
-        results = []
-        errors: list[str] = []
         structured_errors: list[ProviderError] = []
 
-        if provider in ("all", "ollama"):
-            local = get_installed_ollama_models()
-            ollama_results, ollama_errors, _ = search_ollama_models(
-                query or "*",
-                specs,
-                local,
-                page_size=limit,
-                _structured_error_sink=structured_errors.append,
-            )
-            results.extend(ollama_results)
-            errors.extend(ollama_errors)
-
-        if provider in ("all", "huggingface"):
-            hf_results, hf_errors = search_hf_models(
-                query or "*",
-                specs,
-                {},
-                limit=limit,
-                hf_token=config.resolved_hf_token(),
-                _structured_error_sink=structured_errors.append,
-            )
-            results.extend(hf_results)
-            errors.extend(hf_errors)
-
-        if use_case != "all":
-            results = [r for r in results if r.get("use_case_key") == use_case]
-        if min_fit != "all":
-            results = [r for r in results if min_fit in r.get("fit", "").lower()]
-
-        if sort_by == "composite":
-            results.sort(key=lambda r: r.get("score_composite", 0), reverse=True)
-        elif sort_by == "speed":
-            results.sort(key=lambda r: r.get("score_speed", 0), reverse=True)
-        elif sort_by == "quality":
-            results.sort(key=lambda r: r.get("score_quality", 0), reverse=True)
-        elif sort_by == "name":
-            results.sort(key=lambda r: r.get("name", "").lower())
+        outcome = search_models(
+            query or "*",
+            specs,
+            providers=("ollama", "huggingface") if provider == "all" else (provider,),
+            limit=limit,
+            sort_by=sort_by,
+            use_case=None if use_case == "all" else use_case,
+            min_fit=None if min_fit == "all" else min_fit,
+            structured_error_sink=structured_errors.append,
+        )
+        results = outcome.result.results
+        errors = outcome.result.errors
 
         models = []
         for r in results[:limit]:

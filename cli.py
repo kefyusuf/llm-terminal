@@ -34,19 +34,6 @@ def get_cli_search_provider_choices() -> tuple[str, ...]:
     return ("all", *supported)
 
 
-def _search_hf_models(query: str, specs: dict, model_info_cache: dict, *, limit: int):
-    """Search Hugging Face from the CLI using the configured authentication token."""
-    from providers.hf_provider import search_hf_models
-
-    return search_hf_models(
-        query,
-        specs,
-        model_info_cache,
-        limit=limit,
-        hf_token=config.resolved_hf_token(),
-    )
-
-
 def _emit_provider_errors(errors: list[str]) -> None:
     """Emit provider diagnostics on stderr without contaminating command stdout."""
     for error in errors:
@@ -150,40 +137,19 @@ def system_info():
 @click.option("--json", "json_output", is_flag=True, help="Emit a schema-1 search export")
 def search(query, provider, limit, sort, json_output=False):
     """Search for models matching QUERY."""
-    from providers.ollama_provider import get_installed_ollama_models, search_ollama_models
+    from search.search_service import search_models
 
     monitor = HardwareMonitor()
     specs = monitor.get_specs()
-    results = []
-    errors: list[str] = []
-    outcomes = []
+    wanted = ("ollama", "huggingface") if provider == "all" else (provider,)
 
     with nullcontext() if json_output else status_console.status(f"Searching for '{query}'..."):
-        if provider in ("all", "ollama"):
-            local = get_installed_ollama_models()
-            ollama_results, ollama_errors, _ = search_ollama_models(
-                query, specs, local, page_size=limit
-            )
-            results.extend(ollama_results)
-            errors.extend(ollama_errors)
-            outcomes.append((ollama_results, ollama_errors))
-
-        if provider in ("all", "huggingface"):
-            hf_results, hf_errors = _search_hf_models(query, specs, {}, limit=limit)
-            results.extend(hf_results)
-            errors.extend(hf_errors)
-            outcomes.append((hf_results, hf_errors))
+        outcome = search_models(query, specs, providers=wanted, limit=limit, sort_by=sort)
+    results = outcome.result.results
+    errors = outcome.result.errors
+    outcomes = outcome.provider_outcomes
 
     _emit_provider_errors(errors)
-
-    if sort == "composite":
-        results.sort(key=lambda r: r.get("score_composite", 0), reverse=True)
-    elif sort == "speed":
-        results.sort(key=lambda r: r.get("score_speed", 0), reverse=True)
-    elif sort == "quality":
-        results.sort(key=lambda r: r.get("score_quality", 0), reverse=True)
-    elif sort == "name":
-        results.sort(key=lambda r: r.get("name", "").lower())
 
     if json_output:
         from core.exports import export_model
@@ -232,31 +198,20 @@ def search(query, provider, limit, sort, json_output=False):
 @click.option("--limit", "-n", type=click.IntRange(min=1), default=5, help="Max results")
 def fit(perfect, limit):
     """Find models that fit your hardware."""
-    from providers.ollama_provider import get_installed_ollama_models, search_ollama_models
+    from search.search_service import search_models
 
     monitor = HardwareMonitor()
     specs = monitor.get_specs()
-    results = []
-    errors: list[str] = []
 
     with status_console.status("Scanning models for hardware fit..."):
-        local = get_installed_ollama_models()
-        ollama_results, ollama_errors, _ = search_ollama_models(
-            "*", specs, local, page_size=50
+        outcome = search_models(
+            "*", specs, limit=50, min_fit="perfect" if perfect else None
         )
-        results.extend(ollama_results)
-        errors.extend(ollama_errors)
-
-        hf_results, hf_errors = _search_hf_models("*", specs, {}, limit=50)
-        results.extend(hf_results)
-        errors.extend(hf_errors)
-    outcomes = [(ollama_results, ollama_errors), (hf_results, hf_errors)]
+    results = outcome.result.results
+    errors = outcome.result.errors
+    outcomes = outcome.provider_outcomes
 
     _emit_provider_errors(errors)
-    results.sort(key=lambda r: r.get("score_composite", 0), reverse=True)
-
-    if perfect:
-        results = [r for r in results if "perfect" in r.get("fit", "").lower()]
 
     table = Table(title="Hardware Fit" + (" (Perfect Only)" if perfect else ""))
     table.add_column("Model", style="bold")
@@ -292,30 +247,24 @@ def fit(perfect, limit):
 @click.option("--json", "output_json", is_flag=True, help="Output as JSON")
 def recommend(limit, use_case, output_json):
     """Get model recommendations for your hardware."""
-    from providers.ollama_provider import get_installed_ollama_models, search_ollama_models
+    from search.search_service import search_models
 
     monitor = HardwareMonitor()
     specs = monitor.get_specs()
-    results = []
-    errors: list[str] = []
 
     with nullcontext() if output_json else status_console.status(f"Finding best {use_case} models..."):
-        local = get_installed_ollama_models()
-        ollama_results, ollama_errors, _ = search_ollama_models(
-            "*", specs, local, page_size=50
+        outcome = search_models(
+            "*",
+            specs,
+            limit=50,
+            use_case=None if use_case == "general" else use_case,
+            exclude_no_fit=True,
         )
-        results.extend(ollama_results)
-        errors.extend(ollama_errors)
-
-        hf_results, hf_errors = _search_hf_models("*", specs, {}, limit=50)
-        results.extend(hf_results)
-        errors.extend(hf_errors)
-    outcomes = [(ollama_results, ollama_errors), (hf_results, hf_errors)]
+    results = outcome.result.results
+    errors = outcome.result.errors
+    outcomes = outcome.provider_outcomes
 
     _emit_provider_errors(errors)
-    results = [r for r in results if r.get("use_case_key") == use_case or use_case == "general"]
-    results = [r for r in results if "no fit" not in r.get("fit", "").lower()]
-    results.sort(key=lambda r: r.get("score_composite", 0), reverse=True)
 
     if output_json:
         data = []

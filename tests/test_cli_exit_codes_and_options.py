@@ -7,6 +7,7 @@ import json
 from click.testing import CliRunner
 
 import cli as cli_module
+import providers.hf_provider as hf_provider
 import providers.ollama_provider as ollama_provider
 
 
@@ -19,7 +20,7 @@ def _patch(monkeypatch, *, ollama, hf):
     monkeypatch.setattr(cli_module, "HardwareMonitor", _StubMonitor)
     monkeypatch.setattr(ollama_provider, "get_installed_ollama_models", lambda: [])
     monkeypatch.setattr(ollama_provider, "search_ollama_models", lambda *a, **k: (*ollama, False))
-    monkeypatch.setattr(cli_module, "_search_hf_models", lambda *a, **k: hf)
+    monkeypatch.setattr(hf_provider, "search_hf_models", lambda *a, **k: hf)
 
 
 _ROW = {"name": "m", "source": "Hugging Face", "use_case_key": "general", "fit": "Perfect"}

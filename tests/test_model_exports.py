@@ -5,6 +5,7 @@ import json
 from click.testing import CliRunner
 
 import cli
+import providers.hf_provider as hf_provider
 
 
 def test_search_json_preserves_partial_results_errors_and_identity(monkeypatch):
@@ -14,7 +15,7 @@ def test_search_json_preserves_partial_results_errors_and_identity(monkeypatch):
     model = {"id": "owner/repo", "name": "literal [model]", "source": "Hugging Face",
              "target_file": "one.gguf", "resolved_revision": "a" * 40,
              "score_composite": 72, "score_provenance": {"kind": "heuristic"}}
-    monkeypatch.setattr(cli, "_search_hf_models", lambda *a, **kw: ([model], ["upstream timeout"]))
+    monkeypatch.setattr(hf_provider, "search_hf_models", lambda *a, **kw: ([model], ["upstream timeout"]))
     result = CliRunner().invoke(cli.cli, ["search", "model", "--provider", "huggingface", "--json"],
                                 terminal_width=20)
     assert result.exit_code == 0, result.output
@@ -80,7 +81,7 @@ def test_export_does_not_emit_nonfinite_json(monkeypatch):
     from types import SimpleNamespace
 
     monkeypatch.setattr(cli, "HardwareMonitor", lambda: SimpleNamespace(get_specs=lambda: {}))
-    monkeypatch.setattr(cli, "_search_hf_models", lambda *a, **kw: (
+    monkeypatch.setattr(hf_provider, "search_hf_models", lambda *a, **kw: (
         [{"id": "bad", "score_composite": float("nan")}], []))
     result = CliRunner().invoke(cli.cli, ["search", "bad", "--provider", "huggingface", "--json"])
     assert result.exit_code != 0

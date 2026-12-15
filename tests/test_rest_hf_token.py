@@ -31,7 +31,7 @@ def test_rest_hf_search_passes_configured_token(monkeypatch):
         return [], []
 
     monkeypatch.setattr(config.settings, "hf_token", "resolved-token")
-    monkeypatch.setattr("api_server.search_hf_models", fake_search_hf_models)
+    monkeypatch.setattr("providers.hf_provider.search_hf_models", fake_search_hf_models)
 
     handler = object.__new__(ModelAPIHandler)
     handler.server = SimpleNamespace(monitor=_FakeMonitor())
