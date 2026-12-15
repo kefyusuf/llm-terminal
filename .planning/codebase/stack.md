@@ -1,6 +1,6 @@
 ---
 generated: true
-generated_from: 06999f96fa592af2ec183a4beb39713ef493b70d
+generated_from: 43ba9d8f2b231a8dfa6fd6dd735d6fc923894d15
 generated_at: 2026-12-15
 generator: .agents/prompts/refresh-context.md@v1
 sources: [pyproject.toml, requirements/requirements.in, requirements/requirements-dev.in, scripts/dev.py]
@@ -12,20 +12,24 @@ sources: [pyproject.toml, requirements/requirements.in, requirements/requirement
 
 - Python `>=3.10,<3.15` (`pyproject.toml`); canonical lock-generation
   runtime is Python 3.12 (`scripts/dev.py` `LOCK_PYTHON`).
-- Distribution: setuptools flat layout, wheel + sdist
-  (`ai-model-explorer` 1.0.1). Two console scripts: `ai-model-explorer`
-  (`main:main`) and `ai-model-explorer-cli` (`cli:cli`).
+- Distribution: setuptools src layout (single top-level package
+  `ai_model_explorer` under `src/`), wheel + sdist
+  (`ai-model-explorer` 1.0.1). Three console scripts:
+  `ai-model-explorer` (`ai_model_explorer.main:main`),
+  `ai-model-explorer-cli` (`ai_model_explorer.cli:cli`), and
+  `ai-model-explorer-api` (`ai_model_explorer.api_server:main`).
 
-Runtime dependencies (bounds in `pyproject.toml`, mirrored in
-`requirements/requirements.in` — the two must agree):
+Runtime dependencies (single source: `pyproject.toml`
+`[project.dependencies]`; `requirements/requirements.in` is generated
+from it by `scripts/dev.py lock`):
 
 | Package | Bound | Used for |
 |---|---|---|
-| `huggingface_hub` | `>=0.27,<1.0` | HF search, metadata, downloads |
-| `textual` | `>=0.86,<1.0` | TUI framework |
+| `huggingface_hub` | `>=0.27,<3.0` | HF search, metadata, downloads |
+| `textual` | `>=0.86,<9.0` | TUI framework |
 | `rich` | `>=15.0.0,<16.0` | Terminal rendering (via textual and CLI tables) |
-| `psutil` | `>=5.9,<7.0` | CPU/RAM hardware probes |
-| `nvidia-ml-py` | `>=12.560,<13.0` | NVIDIA GPU probing via NVML |
+| `psutil` | `>=5.9,<8.0` | CPU/RAM hardware probes |
+| `nvidia-ml-py` | `>=12.560,<14.0` | NVIDIA GPU probing via NVML |
 | `requests` / `urllib3` | `>=2.32,<3.0` / `>=2.0,<3.0` | HTTP (shared pooled sessions) |
 | `pydantic-settings` | `>=2.0,<3.0` | `config.Settings` |
 | `click` | `>=8.0,<9.0` | CLI |

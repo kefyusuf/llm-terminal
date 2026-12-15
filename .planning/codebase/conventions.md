@@ -1,6 +1,6 @@
 ---
 generated: true
-generated_from: dd7e3bf914b210149e50c023fc48ade5b2ee2876
+generated_from: 43ba9d8f2b231a8dfa6fd6dd735d6fc923894d15
 generated_at: 2026-12-15
 generator: .agents/prompts/refresh-context.md@v1
 sources: [pyproject.toml, scripts/dev.py, docs/maintenance.md, AGENTS.md]
@@ -42,9 +42,11 @@ sources: [pyproject.toml, scripts/dev.py, docs/maintenance.md, AGENTS.md]
 
 ## Dependencies and locks
 
-- Edit intent in `requirements/requirements.in` /
-  `requirements/requirements-dev.in` and the matching bounds in
-  `pyproject.toml` — they are two sources of truth and must agree.
+- Edit runtime dependency bounds only in `pyproject.toml`
+  (`[project.dependencies]` is the single source of truth);
+  `requirements/requirements.in` is generated from it by
+  `scripts/dev.py lock` and drift-checked in CI. Dev-only bounds
+  live in `requirements/requirements-dev.in`.
 - Regenerate locks per OS: `python scripts/dev.py lock` on Python 3.12
   on Windows and on Linux separately (Docker `python:3.12` works).
   Never hand-edit lock files; never merge Dependabot-generated locks

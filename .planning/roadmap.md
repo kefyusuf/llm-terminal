@@ -1,6 +1,6 @@
 # AI Model Explorer — Active Roadmap
 
-**Baseline revision:** `06999f96fa592af2ec183a4beb39713ef493b70d` (#228)
+**Baseline revision:** `43ba9d8f2b231a8dfa6fd6dd735d6fc923894d15` (#252)
 **Status:** personal tool; work tracked as GitHub issues, merged step by step
 
 This file is the human-owned roadmap. Active work is the open-issue list
@@ -13,13 +13,10 @@ merges so completed work never reads as an active TODO
 
 | Issue | Next step |
 |---|---|
-| #218 | `context-check` in `scripts/dev.py` + CI job (dead paths fail, stale `generated_from` warns), after this file set lands from #219 |
-| #187 | Secret hygiene follow-up: `hf_token` as `SecretStr` plus a shared redaction helper |
-| #188 | SQLite WAL/`busy_timeout` + fetch-under-lock; `DownloadManager` finally-cleanup; `SearchCache` lock + copy-on-get; per-thread HTTP session; multi-instance `recover_interrupted_jobs` guard |
-| #191 | Worker `try/finally` flags + captured-page fixes; startup theme application; modal Escape/80×24/contrast and polling gating |
-| #194 | Dead-code/docs cleanup, logging wiring, then CLI/REST onto the shared search service and `BaseProvider` unification; Rich-markup decoupling from core |
-| #193 | Add `ai-model-explorer-api` script, then single-namespace `src/ai_model_explorer` layout migration (after #194 shrinks the surface) |
-| #197 | Major-version migrations one package at a time: psutil, nvidia-ml-py, huggingface_hub, textual last (rich done in #215) |
+| #194 | Decide whether the TUI streaming orchestrator should delegate to `src/ai_model_explorer/search/search_service.py` (CLI/REST already do) or keep the documented two-layer split; legacy markup fields remain for compatibility |
+
+No other tracked issues are open. New work starts as a GitHub issue with
+acceptance criteria, then lands as small PRs with exact-head CI evidence.
 
 ## Delivery principles
 
@@ -36,11 +33,15 @@ merges so completed work never reads as an active TODO
 Implemented and verified; do not re-open as generic tasks:
 
 - Modular TUI controllers sharing one search-results state; Textual-independent `SearchOrchestrator` with bounded workers and cancellation polling.
-- Provider capability metadata as the authority for search, pagination, installed-list, and download behavior; structured `ProviderError` diagnostics preserved through orchestration.
-- Shared pooled `requests.Session` with retry/backoff; metadata cache on lock-guarded shared SQLite connection.
-- In-process download manager: bounded thread pool, per-job cancellation, etag-scoped resumable HF partials with SHA-256 verification, Ollama `/api/pull` streaming.
-- Endpoint URL validation, Ollama command quoting/name validation, localhost API host checking, credential-free diagnostics probes (#201–#209, #228).
-- CI hardening: SHA-pinned actions, `pip-audit --require-hashes`, bandit via ruff, full-module mypy gate, branch coverage at 80 (#192, #207, #224).
-- Keep a Changelog format, documented release process, and `v1.0.1` tag (#198).
+- Provider capability metadata as the authority for search, pagination, installed-list, and download behavior; structured `ProviderError` diagnostics preserved through orchestration. All five providers inherit `BaseProvider` (#239).
+- Shared search service (`src/ai_model_explorer/search/search_service.py`) for CLI and REST: provider dispatch, use-case/min-fit filters, score sorting, structured-error forwarding (#247). Decomposition of orchestrator/provider search functions (#252).
+- Shared pooled `requests.Session` per thread (`src/ai_model_explorer/core/http_client.py`) with retry/backoff; metadata cache on lock-guarded shared SQLite connection with WAL + busy timeout and fetch-under-lock reads (#231, #232).
+- In-process download manager: bounded thread pool, per-job cancellation, exclusive DB ownership for recovery, lock-free I/O paths, abortable Ollama streams, etag-scoped resumable HF partials with SHA-256 verification (#231–#233, #250).
+- Endpoint URL validation, Ollama command quoting/name validation, localhost API host checking, credential-free diagnostics probes, SecretStr HF token storage, and secret redaction in logs/failure details (#201–#209, #228, #240).
+- TUI hardening (#234–#237): worker-flag guards and registry locking, captured search page, startup Ollama race fix, CSS-variable theming applied at startup with clean cycling, modal Escape/80x24/WCAG-AA fixes, idle poll gate, off-UI-thread download actions and clipboard copy.
+- CI hardening: SHA-pinned actions, `pip-audit --require-hashes`, bandit via ruff, full-module mypy gate, branch coverage at 80, verify matrix 3.11–3.14 (#192, #207, #224).
+- Keep a Changelog format, documented release process, and `v1.0.1` tag (#198, #225).
 - Plan Mode parameter-count estimates (#195) and bounded HF listing timeout (#189, closed).
-- Agent context: `AGENTS.md` entry point (#217), continuation split (#220), generated codebase context with meta-prompt (#219).
+- Agent context: `AGENTS.md` entry point (#217), continuation split (#220), generated codebase context with meta-prompt (#219), `context-check` CI gate (#218).
+- Single-namespace src layout `src/ai_model_explorer` with `ai-model-explorer-api` script (#248); pyproject-sourced dependency locks with drift gate (#249).
+- Dependency majors: rich 15 (#215), psutil 7 (#241), nvidia-ml-py 13 (#242), huggingface_hub 2.x (#243, #244), textual 8.2.8 (#246).
