@@ -5,12 +5,14 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import threading
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 
 from filelock import Timeout
 from huggingface_hub import get_hf_file_metadata, hf_hub_url
 from huggingface_hub.utils import WeakFileLock, build_hf_headers
+from requests import Session
 
 from ai_model_explorer import config
 from ai_model_explorer.core.endpoint_url import validate_http_base_url
@@ -29,6 +31,33 @@ from ai_model_explorer.downloads.preflight import (
 
 class DownloadCancelled(Exception):
     """The owner requested cancellation of an active transfer."""
+
+
+_active_ollama_sessions: dict[int, Session] = {}
+_active_sessions_lock = threading.Lock()
+
+
+def _register_ollama_session(session, cancel_event) -> None:
+    with _active_sessions_lock:
+        _active_ollama_sessions[id(cancel_event)] = session
+
+
+def _unregister_ollama_session(cancel_event) -> None:
+    with _active_sessions_lock:
+        _active_ollama_sessions.pop(id(cancel_event), None)
+
+
+def close_active_ollama_sessions() -> None:
+    """Close in-flight Ollama sessions so blocked streams abort promptly (#188).
+
+    Called by DownloadManager.shutdown after cancel events are set; the
+    resulting stream errors surface as DownloadCancelled via _check_cancel.
+    """
+    with _active_sessions_lock:
+        sessions = list(_active_ollama_sessions.values())
+    for session in sessions:
+        with suppress(Exception):
+            session.close()
 
 
 def _check_cancel(cancel_event):
@@ -256,36 +285,37 @@ def _download_ollama(command, cancel_event, report):
     )
     layers = {}
     _check_cancel(cancel_event)
-    with (
-        create_session(retry=False) as session,
-        session.post(
+    session = create_session(retry=False)
+    _register_ollama_session(session, cancel_event)
+    try:
+        with session, session.post(
             url, json={"name": command[2], "stream": True}, stream=True, timeout=(5, 10)
-        ) as response,
-    ):
-        response.raise_for_status()
-        for line in _records(response, cancel_event):
-            _check_cancel(cancel_event)
-            if not line:
-                continue
-            record = json.loads(line)
-            if not isinstance(record, dict):
-                raise ValueError("invalid Ollama progress response")
-            if record.get("error"):
-                raise RuntimeError(str(record["error"]))
-            status = str(record.get("status") or "Downloading")[:180]
-            completed, total = record.get("completed"), record.get("total")
-            if type(completed) is int and type(total) is int and total > 0:
-                key = str(record.get("digest") or status)
-                start, initial = layers.setdefault(key, (time.monotonic(), completed))
-                report(*_transfer_detail(status, completed, total, start, initial))
-            else:
-                report(status, "")
-            if status == "success":
+        ) as response:
+            response.raise_for_status()
+            for line in _records(response, cancel_event):
                 _check_cancel(cancel_event)
-                return
+                if not line:
+                    continue
+                record = json.loads(line)
+                if not isinstance(record, dict):
+                    raise ValueError("invalid Ollama progress response")
+                if record.get("error"):
+                    raise RuntimeError(str(record["error"]))
+                status = str(record.get("status") or "Downloading")[:180]
+                completed, total = record.get("completed"), record.get("total")
+                if type(completed) is int and type(total) is int and total > 0:
+                    key = str(record.get("digest") or status)
+                    start_ts, initial = layers.setdefault(key, (time.monotonic(), completed))
+                    report(*_transfer_detail(status, completed, total, start_ts, initial))
+                else:
+                    report(status, "")
+                if status == "success":
+                    _check_cancel(cancel_event)
+                    return
+    finally:
+        _unregister_ollama_session(cancel_event)
     _check_cancel(cancel_event)
     raise RuntimeError("Ollama pull ended before success")
-
 
 def download(job, command, cancel_event, report):
     """Transfer one exact provider target, or raise without declaring completion."""
