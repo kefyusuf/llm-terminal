@@ -150,9 +150,9 @@ def test_detail_modal_displays_declared_license_without_rich_markup():
             app.push_screen(ModelDetailModal(model))
             await pilot.pause()
             info = app.screen.query_one("#artifact-info", Label)
-            assert "1234" in str(info.renderable)
-            assert "[red]custom" in str(info.renderable)
-            assert "declared" in str(info.renderable)
-            assert "permission" in str(info.renderable)
+            assert "1234" in str(info.render())
+            assert "[red]custom" in str(info.render())
+            assert "declared" in str(info.render())
+            assert "permission" in str(info.render())
 
     asyncio.run(scenario())

@@ -5,6 +5,7 @@ from __future__ import annotations
 import time
 from contextlib import suppress
 
+from textual.app import ScreenStackError
 from textual.css.query import NoMatches
 from textual.widgets import Button, Input, Select, Static
 
@@ -112,7 +113,8 @@ class SearchController:
             return
         self.state.current_filter = label
         if sync_widget:
-            with suppress(NoMatches):
+            # Widget sync is cosmetic; tolerate missing/not-yet-mounted screens.
+            with suppress(NoMatches, ScreenStackError):
                 selector = self.app.query_one("#provider-select", Select)
                 if selector.value != label:
                     selector.value = label
@@ -135,7 +137,7 @@ class SearchController:
             return
         self.state.set_use_case(key)
         if sync_widget:
-            with suppress(NoMatches):
+            with suppress(NoMatches, ScreenStackError):
                 selector = self.app.query_one("#use-case-select", Select)
                 if selector.value != key:
                     selector.value = key

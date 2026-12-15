@@ -27,7 +27,7 @@ async def comparison_scenario():
             )
         )
         await pilot.pause()
-        text = "\n".join(str(label.renderable) for label in app.screen.query(Label))
+        text = "\n".join(str(label.render()) for label in app.screen.query(Label))
         assert "Heuristic estimates" in text
         assert "not measured context capacity" in text
         assert "backend_default" in text
