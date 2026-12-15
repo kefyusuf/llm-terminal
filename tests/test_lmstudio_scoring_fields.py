@@ -1,6 +1,6 @@
 """LM Studio results carry size and fit estimates so they are scored (#189)."""
 
-from providers.lmstudio_provider import LMStudioProvider
+from ai_model_explorer.providers.lmstudio_provider import LMStudioProvider
 
 
 class _Response:
@@ -34,7 +34,7 @@ GPU_SPECS = {
 
 
 def test_lmstudio_results_are_scored_from_name_estimates(monkeypatch):
-    monkeypatch.setattr("providers.lmstudio_provider.get_session", lambda: _Session())
+    monkeypatch.setattr("ai_model_explorer.providers.lmstudio_provider.get_session", lambda: _Session())
 
     result = LMStudioProvider().search("", GPU_SPECS)
 

@@ -22,7 +22,7 @@ def _fake_nvml(name, *, fail_on_handle):
 
 
 def _bare_monitor():
-    from core.hardware import HardwareMonitor
+    from ai_model_explorer.core.hardware import HardwareMonitor
 
     monitor = HardwareMonitor.__new__(HardwareMonitor)
     monitor.handle = None
@@ -62,7 +62,7 @@ def test_winreg_key_is_closed():
     winreg.HKEY_LOCAL_MACHINE = object()
     winreg.OpenKey = MagicMock(return_value=key)
     winreg.QueryValueEx = MagicMock(return_value=("  Test CPU  ", 1))
-    from core import hardware
+    from ai_model_explorer.core import hardware
 
     with (
         patch.dict(sys.modules, {"winreg": winreg}),
@@ -73,7 +73,7 @@ def test_winreg_key_is_closed():
 
 
 def test_sysctl_cpu_probe_has_timeout():
-    from core import hardware
+    from ai_model_explorer.core import hardware
 
     with (
         patch.object(hardware.platform, "system", return_value="Darwin"),

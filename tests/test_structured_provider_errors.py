@@ -1,5 +1,5 @@
-from core.errors import ProviderError
-from providers.base import SearchResult
+from ai_model_explorer.core.errors import ProviderError
+from ai_model_explorer.providers.base import SearchResult
 
 
 def test_provider_error_carries_machine_readable_metadata():

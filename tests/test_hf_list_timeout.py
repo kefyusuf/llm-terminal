@@ -13,7 +13,7 @@ from unittest.mock import patch
 import pytest
 from requests.exceptions import RequestException
 
-from providers.hf_provider import _list_hf_models_with_retry, _list_models_bounded
+from ai_model_explorer.providers.hf_provider import _list_hf_models_with_retry, _list_models_bounded
 
 
 class _SlowApi:
@@ -50,7 +50,7 @@ def test_slow_listing_times_out_instead_of_blocking():
 def test_timeout_is_retried_then_raised():
     api = _SlowApi()
     with (
-        patch("providers.hf_provider.time.sleep") as sleep,
+        patch("ai_model_explorer.providers.hf_provider.time.sleep") as sleep,
         pytest.raises(RequestException, match="timed out"),
     ):
         _list_hf_models_with_retry(api, timeout=0.2, search="llama", limit=10)

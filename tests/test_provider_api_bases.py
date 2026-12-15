@@ -1,7 +1,7 @@
 """Regression coverage for REST provider API-base metadata."""
 
-import config
-from api_server import get_provider_api_bases
+from ai_model_explorer import config
+from ai_model_explorer.api_server import get_provider_api_bases
 
 
 def test_ollama_api_base_uses_runtime_configuration(monkeypatch):

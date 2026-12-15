@@ -2,7 +2,7 @@
 
 import pytest
 
-from core.scoring import enrich_result_with_scores, score_model
+from ai_model_explorer.core.scoring import enrich_result_with_scores, score_model
 
 
 def scored(**overrides):

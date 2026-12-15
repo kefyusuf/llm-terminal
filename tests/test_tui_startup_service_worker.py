@@ -4,8 +4,8 @@ import asyncio
 import threading
 from unittest.mock import MagicMock
 
-import tui_app
-from tui_app import AIModelViewer
+from ai_model_explorer import tui_app
+from ai_model_explorer.tui_app import AIModelViewer
 
 
 class _DummyMonitor:
@@ -30,13 +30,13 @@ class _DummyMonitor:
 
 def _configure_mount(monkeypatch) -> None:
     monkeypatch.delenv("AIMODEL_SMOKE", raising=False)
-    monkeypatch.setattr("app.status_bar.HardwareMonitor", _DummyMonitor)
-    monkeypatch.setattr("app.search_controller.get_provider_filter_labels", lambda: ["Ollama"])
+    monkeypatch.setattr("ai_model_explorer.app.status_bar.HardwareMonitor", _DummyMonitor)
+    monkeypatch.setattr("ai_model_explorer.app.search_controller.get_provider_filter_labels", lambda: ["Ollama"])
     monkeypatch.setattr(tui_app.cache_db, "init_db", lambda: None)
     monkeypatch.setattr(tui_app.cache_db, "cleanup_old_entries", lambda: None)
     monkeypatch.setattr(tui_app.cache_db, "get_hardware_snapshot", lambda: None)
-    monkeypatch.setattr("app.status_bar.StatusController.request_system_info_refresh", lambda self, force=False: None)
-    monkeypatch.setattr("app.download_controller.DownloadController.request_poll", lambda self, force=False: None)
+    monkeypatch.setattr("ai_model_explorer.app.status_bar.StatusController.request_system_info_refresh", lambda self, force=False: None)
+    monkeypatch.setattr("ai_model_explorer.app.download_controller.DownloadController.request_poll", lambda self, force=False: None)
 
 
 def test_mount_restores_initial_download_history_off_ui_thread(monkeypatch):

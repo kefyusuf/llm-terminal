@@ -1,7 +1,7 @@
 """Regression tests for provider-owned pagination continuation state."""
 
-from providers import SearchResult
-from search.search_orchestrator import SearchOrchestrator
+from ai_model_explorer.providers import SearchResult
+from ai_model_explorer.search.search_orchestrator import SearchOrchestrator
 
 
 class StubProvider:

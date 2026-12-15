@@ -1,13 +1,13 @@
 """Tests for scoring-related presentation and sorting."""
 
-from results.results_presenter import (
+from ai_model_explorer.results.results_presenter import (
     composite_score_cell_markup,
     moe_cell_markup,
     score_bar_cell_markup,
     tok_s_cell_markup,
 )
-from results.results_text import align_plain_cell, truncate_cell
-from results.results_view import filter_results_for_view
+from ai_model_explorer.results.results_text import align_plain_cell, truncate_cell
+from ai_model_explorer.results.results_view import filter_results_for_view
 
 # ---------------------------------------------------------------------------
 # Score Bar Presentation

@@ -1,6 +1,6 @@
 """Tests for the 4-dimension scoring engine."""
 
-from core.scoring import (
+from ai_model_explorer.core.scoring import (
     USE_CASE_WEIGHTS,
     Scores,
     compute_fit_score,

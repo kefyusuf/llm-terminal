@@ -10,8 +10,8 @@ from unittest.mock import patch
 
 import pytest
 
-import api_server
-from api_server import DEFAULT_HOST, DEFAULT_PORT, ModelAPIHandler, create_server
+from ai_model_explorer import api_server
+from ai_model_explorer.api_server import DEFAULT_HOST, DEFAULT_PORT, ModelAPIHandler, create_server
 
 
 @contextmanager

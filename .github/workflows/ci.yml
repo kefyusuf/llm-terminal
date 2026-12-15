@@ -142,8 +142,11 @@ jobs:
         run: |
           set -o pipefail
           .venv/bin/python -m mypy \
-            api_server.py cli.py config.py main.py tui_app.py \
-            app core downloads providers results search terminal_ui \
+            src/ai_model_explorer/api_server.py src/ai_model_explorer/cli.py \
+            src/ai_model_explorer/config.py src/ai_model_explorer/main.py src/ai_model_explorer/tui_app.py \
+            src/ai_model_explorer/app src/ai_model_explorer/core src/ai_model_explorer/downloads \
+            src/ai_model_explorer/providers src/ai_model_explorer/results src/ai_model_explorer/search \
+            src/ai_model_explorer/terminal_ui \
             2>&1 | tee typecheck.log
 
       - name: Upload typecheck logs

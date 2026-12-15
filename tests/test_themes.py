@@ -2,7 +2,7 @@
 
 import asyncio
 
-from terminal_ui.themes import THEME_NAMES, THEMES, get_theme, next_theme
+from ai_model_explorer.terminal_ui.themes import THEME_NAMES, THEMES, get_theme, next_theme
 
 
 class TestThemes:
@@ -65,8 +65,8 @@ class TestThemeCss:
 
 
 def test_configured_theme_applies_at_startup_and_cycles_cleanly(monkeypatch):
-    import config
-    from tui_app import AIModelViewer
+    from ai_model_explorer import config
+    from ai_model_explorer.tui_app import AIModelViewer
 
     monkeypatch.setattr(config.settings, "theme", "dracula")
 

@@ -10,8 +10,8 @@ import requests
 
 
 def test_search_overlaps_details_without_reordering_or_sharing_sessions(monkeypatch, tmp_path):
-    from core import cache_db
-    from providers.ollama_provider import search_ollama_models
+    from ai_model_explorer.core import cache_db
+    from ai_model_explorer.providers.ollama_provider import search_ollama_models
 
     monkeypatch.setattr(cache_db, "_cache_db_path", tmp_path / "cache.db")
     cache_db.init_db()
@@ -79,8 +79,8 @@ def test_search_overlaps_details_without_reordering_or_sharing_sessions(monkeypa
 
 @pytest.mark.parametrize("failure", [requests.exceptions.Timeout, ValueError])
 def test_search_preserves_metadata_fallback_and_partial_errors(monkeypatch, tmp_path, failure):
-    from core import cache_db
-    from providers.ollama_provider import search_ollama_models
+    from ai_model_explorer.core import cache_db
+    from ai_model_explorer.providers.ollama_provider import search_ollama_models
 
     monkeypatch.setattr(cache_db, "_cache_db_path", tmp_path / "cache.db")
     cache_db.init_db()

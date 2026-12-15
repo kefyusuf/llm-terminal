@@ -1,4 +1,4 @@
-from providers.ollama_provider import (
+from ai_model_explorer.providers.ollama_provider import (
     _extract_models_table_rows,
     _parse_size_gb,
     _select_preferred_model_variant,

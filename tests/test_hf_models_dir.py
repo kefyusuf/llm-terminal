@@ -1,6 +1,6 @@
 """Regression coverage for the Hugging Face model download directory."""
 
-from config import Settings, _default_data_dir
+from ai_model_explorer.config import Settings, _default_data_dir
 
 
 def test_hf_models_dir_defaults_to_user_data_directory(monkeypatch):

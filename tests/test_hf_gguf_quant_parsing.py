@@ -2,7 +2,7 @@
 
 import pytest
 
-from providers.hf_provider import quant_from_gguf_filename
+from ai_model_explorer.providers.hf_provider import quant_from_gguf_filename
 
 
 @pytest.mark.parametrize(

@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from providers import SearchResult
-from search.search_orchestrator import SearchOrchestrator
+from ai_model_explorer.providers import SearchResult
+from ai_model_explorer.search.search_orchestrator import SearchOrchestrator
 
 
 def test_provider_filter_labels_do_not_duplicate_builtin_providers(monkeypatch):
-    import providers
+    from ai_model_explorer import providers
 
     monkeypatch.setattr(
         providers,
@@ -31,7 +31,7 @@ def test_provider_filter_labels_do_not_duplicate_builtin_providers(monkeypatch):
 
 
 def test_lmstudio_list_installed_fetches_loaded_models(monkeypatch):
-    from providers import lmstudio_provider
+    from ai_model_explorer.providers import lmstudio_provider
 
     class ResponseStub:
         status_code = 200

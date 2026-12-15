@@ -1,4 +1,4 @@
-from providers.lmstudio_provider import LMStudioProvider
+from ai_model_explorer.providers.lmstudio_provider import LMStudioProvider
 
 
 class FakeResponse:
@@ -42,7 +42,7 @@ def _specs():
 def _search(monkeypatch, response, query="model", limit=20):
     """Run LM Studio search against a deterministic fake response."""
     monkeypatch.setattr(
-        "providers.lmstudio_provider.get_session",
+        "ai_model_explorer.providers.lmstudio_provider.get_session",
         lambda: FakeSession(response),
     )
     return LMStudioProvider().search(query, _specs(), limit=limit)
@@ -124,7 +124,7 @@ def test_valid_response_keeps_search_behavior(monkeypatch):
         }
     )
     monkeypatch.setattr(
-        "providers.lmstudio_provider.enrich_result_with_scores",
+        "ai_model_explorer.providers.lmstudio_provider.enrich_result_with_scores",
         lambda model, _specs: model,
     )
 

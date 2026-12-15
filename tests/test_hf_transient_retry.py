@@ -4,7 +4,7 @@ from huggingface_hub.errors import HfHubHTTPError
 from requests import Response
 from requests.exceptions import RequestException
 
-from providers.hf_provider import search_hf_models
+from ai_model_explorer.providers.hf_provider import search_hf_models
 
 
 def _specs():
@@ -31,10 +31,10 @@ def test_transient_503_retries_then_succeeds():
     """A transient server failure should retry before returning successful results."""
     with (
         patch(
-            "providers.hf_provider.HfApi.list_models",
+            "ai_model_explorer.providers.hf_provider.HfApi.list_models",
             side_effect=[_http_error(503), []],
         ) as list_models,
-        patch("providers.hf_provider.time.sleep") as sleep,
+        patch("ai_model_explorer.providers.hf_provider.time.sleep") as sleep,
     ):
         results, errors, has_more = search_hf_models(
             "test",
@@ -54,10 +54,10 @@ def test_rate_limit_honors_retry_after():
     """A 429 response should use Retry-After rather than exponential backoff."""
     with (
         patch(
-            "providers.hf_provider.HfApi.list_models",
+            "ai_model_explorer.providers.hf_provider.HfApi.list_models",
             side_effect=[_http_error(429, retry_after=7), []],
         ) as list_models,
-        patch("providers.hf_provider.time.sleep") as sleep,
+        patch("ai_model_explorer.providers.hf_provider.time.sleep") as sleep,
     ):
         results, errors = search_hf_models("test", _specs(), {})
 
@@ -71,10 +71,10 @@ def test_permanent_404_is_not_retried():
     """A permanent client failure should surface immediately without sleeping."""
     with (
         patch(
-            "providers.hf_provider.HfApi.list_models",
+            "ai_model_explorer.providers.hf_provider.HfApi.list_models",
             side_effect=_http_error(404),
         ) as list_models,
-        patch("providers.hf_provider.time.sleep") as sleep,
+        patch("ai_model_explorer.providers.hf_provider.time.sleep") as sleep,
     ):
         results, errors, has_more = search_hf_models(
             "test",
@@ -94,10 +94,10 @@ def test_transport_failure_is_retried():
     """A requests transport failure should receive the same bounded retry policy."""
     with (
         patch(
-            "providers.hf_provider.HfApi.list_models",
+            "ai_model_explorer.providers.hf_provider.HfApi.list_models",
             side_effect=[RequestException("network down"), []],
         ) as list_models,
-        patch("providers.hf_provider.time.sleep") as sleep,
+        patch("ai_model_explorer.providers.hf_provider.time.sleep") as sleep,
     ):
         results, errors = search_hf_models("test", _specs(), {})
 
@@ -111,10 +111,10 @@ def test_transient_failure_exhaustion_preserves_error_contract():
     """Exhausted transient retries should return the existing page-info error shape."""
     with (
         patch(
-            "providers.hf_provider.HfApi.list_models",
+            "ai_model_explorer.providers.hf_provider.HfApi.list_models",
             side_effect=[_http_error(503), _http_error(503), _http_error(503)],
         ) as list_models,
-        patch("providers.hf_provider.time.sleep") as sleep,
+        patch("ai_model_explorer.providers.hf_provider.time.sleep") as sleep,
     ):
         results, errors, has_more = search_hf_models(
             "test",

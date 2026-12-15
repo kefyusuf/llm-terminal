@@ -22,10 +22,10 @@ def test_rejects_checkout_and_non_distribution_imports(tmp_path):
     verifier = load_verifier()
     checkout = tmp_path / "checkout"
     prefix = tmp_path / "environment"
-    installed = prefix / "Lib" / "site-packages" / "main.py"
+    installed = prefix / "Lib" / "site-packages" / "ai_model_explorer.main.py"
     verifier.assert_installed_origin(installed, prefix, checkout, {installed})
     for origin, recorded in (
-        (checkout / "main.py", {checkout / "main.py"}),
+        (checkout / "ai_model_explorer.main.py", {checkout / "ai_model_explorer.main.py"}),
         (installed, set()),
         (tmp_path / "external.py", {tmp_path / "external.py"}),
     ):
@@ -77,7 +77,7 @@ def test_checkout_origin_rejection_runs_in_a_real_isolated_child(tmp_path):
             "-I",
             "-c",
             code,
-            str(tmp_path / "checkout" / "main.py"),
+            str(tmp_path / "checkout" / "ai_model_explorer.main.py"),
             str(tmp_path / "env"),
             str(tmp_path / "checkout"),
         ],

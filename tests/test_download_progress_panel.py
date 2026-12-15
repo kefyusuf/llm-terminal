@@ -5,7 +5,7 @@ import asyncio
 from textual.app import App
 from textual.widgets import Button, ProgressBar, Static
 
-from app.download_progress import DownloadProgressPanel
+from ai_model_explorer.app.download_progress import DownloadProgressPanel
 
 
 def test_unknown_metrics_then_verification_then_terminal_clear_transfer_values():

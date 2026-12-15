@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-import providers.hf_provider as hf_provider
-import providers.ollama_provider as ollama_provider
-from core.errors import ProviderError
-from search.search_service import search_models, sort_results
+import ai_model_explorer.providers.hf_provider as hf_provider
+import ai_model_explorer.providers.ollama_provider as ollama_provider
+from ai_model_explorer.core.errors import ProviderError
+from ai_model_explorer.search.search_service import search_models, sort_results
 
 SPECS = {"has_gpu": False, "ram_total": 16.0, "ram_free": 16.0, "vram_total": 0.0, "vram_free": 0.0}
 

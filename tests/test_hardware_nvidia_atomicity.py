@@ -4,7 +4,7 @@ import sys
 from types import ModuleType
 from unittest.mock import MagicMock, patch
 
-from core.hardware import HardwareMonitor
+from ai_model_explorer.core.hardware import HardwareMonitor
 
 
 def _monitor() -> HardwareMonitor:

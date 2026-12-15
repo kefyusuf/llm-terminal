@@ -123,8 +123,8 @@ async def measure_child():
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     from textual.widgets import Input
 
-    import api_server
-    from tui_app import AIModelViewer
+    from ai_model_explorer import api_server
+    from ai_model_explorer.tui_app import AIModelViewer
 
     app = AIModelViewer()
     input_started = None
@@ -220,7 +220,7 @@ def main(argv=None):
         env.update(
             {
                 "AIMODEL_CACHE_DB_PATH": str(run_dir / "cache.db"),
-                "AIMODEL_DOWNLOAD_DB_PATH": str(run_dir / "downloads.db"),
+                "AIMODEL_DOWNLOAD_DB_PATH": str(run_dir / "ai_model_explorer.downloads.db"),
                 "AIMODEL_HF_MODELS_DIR": str(run_dir / "models"),
                 "PYTHONIOENCODING": "utf-8",
             }

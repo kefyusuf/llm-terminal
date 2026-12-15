@@ -9,8 +9,8 @@ from unittest.mock import patch
 
 import pytest
 
-from api_server import DEFAULT_HOST, create_server, is_allowed_host_header
-from providers.capabilities import get_all_provider_capabilities
+from ai_model_explorer.api_server import DEFAULT_HOST, create_server, is_allowed_host_header
+from ai_model_explorer.providers.capabilities import get_all_provider_capabilities
 
 
 @pytest.fixture(scope="module")
@@ -69,11 +69,11 @@ def api_server():
         return fake_hf_results, []
 
     patchers = [
-        patch("providers.ollama_provider.search_ollama_models", side_effect=fake_search_ollama_models),
-        patch("providers.hf_provider.search_hf_models", side_effect=fake_search_hf_models),
-        patch("providers.ollama_provider.get_installed_ollama_models", return_value=[]),
+        patch("ai_model_explorer.providers.ollama_provider.search_ollama_models", side_effect=fake_search_ollama_models),
+        patch("ai_model_explorer.providers.hf_provider.search_hf_models", side_effect=fake_search_hf_models),
+        patch("ai_model_explorer.providers.ollama_provider.get_installed_ollama_models", return_value=[]),
         patch(
-            "api_server.detect_available_providers",
+            "ai_model_explorer.api_server.detect_available_providers",
             return_value={
                 "huggingface": True,
                 "ollama": False,

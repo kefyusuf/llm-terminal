@@ -6,8 +6,8 @@ from requests.exceptions import ConnectionError
 
 
 def test_ollama_detect_uses_configured_api_health(monkeypatch):
-    import config
-    from providers import ollama_provider
+    from ai_model_explorer import config
+    from ai_model_explorer.providers import ollama_provider
 
     class ResponseStub:
         status_code = 200
@@ -25,7 +25,7 @@ def test_ollama_detect_uses_configured_api_health(monkeypatch):
 
 
 def test_ollama_detect_returns_false_when_api_unreachable(monkeypatch):
-    from providers import ollama_provider
+    from ai_model_explorer.providers import ollama_provider
 
     class SessionStub:
         def get(self, url, timeout):

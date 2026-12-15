@@ -1,4 +1,4 @@
-from downloads.download_lifecycle import (
+from ai_model_explorer.downloads.download_lifecycle import (
     entry_identity_keys,
     reset_results_download_state,
     should_cancel_before_delete,

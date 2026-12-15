@@ -1,4 +1,4 @@
-from downloads.download_history import (
+from ai_model_explorer.downloads.download_history import (
     action_label_for_entry,
     cancel_model_payload,
     fallback_entry_from_target,

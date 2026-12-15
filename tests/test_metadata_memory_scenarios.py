@@ -6,7 +6,7 @@ from click.testing import CliRunner
 
 
 def snapshot():
-    from core.model_facts import ollama_model_facts
+    from ai_model_explorer.core.model_facts import ollama_model_facts
 
     return ollama_model_facts({"model_info": {"general.architecture": "llama",
                 "llama.context_length": 8192, "llama.block_count": 32,
@@ -17,7 +17,7 @@ def snapshot():
 
 
 def test_metadata_kv_math_scales_cache_but_shares_weight_proxy():
-    from core.model_facts import memory_scenario
+    from ai_model_explorer.core.model_facts import memory_scenario
 
     result = memory_scenario(snapshot(), requested_context=4096, concurrency=2, gpu_weight_percent=50)
     assert result["status"] == "estimated"
@@ -29,7 +29,7 @@ def test_metadata_kv_math_scales_cache_but_shares_weight_proxy():
 
 
 def test_declared_context_does_not_become_requested_context_support():
-    from core.model_facts import memory_scenario
+    from ai_model_explorer.core.model_facts import memory_scenario
 
     result = memory_scenario(snapshot(), requested_context=16384)
     assert result["status"] == "context_exceeds_declared_support"
@@ -38,7 +38,7 @@ def test_declared_context_does_not_become_requested_context_support():
 
 @pytest.mark.parametrize("architecture", [None, "gemma4", "mamba"])
 def test_unsupported_cache_architectures_are_not_given_llama_estimates(architecture):
-    from core.model_facts import memory_scenario
+    from ai_model_explorer.core.model_facts import memory_scenario
 
     facts = snapshot()
     facts["architecture"] = architecture
@@ -46,7 +46,7 @@ def test_unsupported_cache_architectures_are_not_given_llama_estimates(architect
 
 
 def test_missing_or_boolean_dimensions_are_unknown():
-    from core.model_facts import memory_scenario, ollama_model_facts
+    from ai_model_explorer.core.model_facts import memory_scenario, ollama_model_facts
 
     facts = ollama_model_facts({"model_info": {"general.architecture": "llama", "llama.block_count": True}},
                                {"name": "fixture:latest", "digest": "a" * 64, "size": 100}, "test")
@@ -55,7 +55,7 @@ def test_missing_or_boolean_dimensions_are_unknown():
 
 
 def test_sliding_window_cache_is_not_silently_treated_as_full_attention():
-    from core.model_facts import memory_scenario
+    from ai_model_explorer.core.model_facts import memory_scenario
 
     facts = snapshot()
     facts["special_cache_layout"] = True
@@ -64,20 +64,20 @@ def test_sliding_window_cache_is_not_silently_treated_as_full_attention():
 
 @pytest.mark.parametrize("options", [{"concurrency": True}, {"gpu_weight_percent": 101}, {"kv_type": "q4"}])
 def test_invalid_assumptions_are_rejected(options):
-    from core.model_facts import memory_scenario
+    from ai_model_explorer.core.model_facts import memory_scenario
 
     with pytest.raises(ValueError, match="assumption"):
         memory_scenario(snapshot(), requested_context=4096, **options)
 
 
 def test_saved_facts_cli_is_additive_and_does_not_rescore(tmp_path, monkeypatch):
-    import cli
+    from ai_model_explorer import cli
 
     facts = snapshot()
     path = tmp_path / "facts.json"
     path.write_text(json.dumps(facts))
     legacy = [{"quant": "existing", "quality_rank": 1}]
-    monkeypatch.setattr("core.model_intelligence.plan_hardware_for_model", lambda *a, **kw: legacy)
+    monkeypatch.setattr("ai_model_explorer.core.model_intelligence.plan_hardware_for_model", lambda *a, **kw: legacy)
     result = CliRunner().invoke(cli.cli, ["plan", "fixture:latest", "--facts", str(path), "--json"])
     assert result.exit_code == 0, result.output
     data = json.loads(result.stdout)
@@ -90,7 +90,7 @@ def test_saved_facts_cli_is_additive_and_does_not_rescore(tmp_path, monkeypatch)
 
 
 def test_invalid_explicit_head_dimension_does_not_become_a_derived_fact():
-    from core.model_facts import ollama_model_facts
+    from ai_model_explorer.core.model_facts import ollama_model_facts
 
     facts = ollama_model_facts({"model_info": {"general.architecture": "llama",
           "llama.embedding_length": 4096, "llama.attention.head_count": 32,
@@ -100,7 +100,7 @@ def test_invalid_explicit_head_dimension_does_not_become_a_derived_fact():
 
 
 def test_unknown_calibration_envelope_schema_is_rejected(tmp_path):
-    from core.model_facts import read_model_facts
+    from ai_model_explorer.core.model_facts import read_model_facts
 
     path = tmp_path / "facts.json"
     path.write_text(json.dumps({"schema_version": 2, "kind": "runtime_calibration", "model_facts": snapshot()}))
@@ -109,7 +109,7 @@ def test_unknown_calibration_envelope_schema_is_rejected(tmp_path):
 
 
 def test_plain_saved_facts_plan_explains_allocation_limit(tmp_path):
-    import cli
+    from ai_model_explorer import cli
 
     path = tmp_path / "facts.json"
     path.write_text(json.dumps(snapshot()))

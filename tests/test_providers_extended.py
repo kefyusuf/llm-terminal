@@ -2,7 +2,7 @@
 
 from unittest.mock import patch
 
-from providers import (
+from ai_model_explorer.providers import (
     detect_available_providers,
     get_all_provider_classes,
     get_provider_display_names,
@@ -60,13 +60,13 @@ class TestProviderRegistry:
 
 class TestLMStudioProvider:
     def test_slug(self):
-        from providers.lmstudio_provider import LMStudioProvider
+        from ai_model_explorer.providers.lmstudio_provider import LMStudioProvider
 
         assert LMStudioProvider.slug == "lmstudio"
         assert LMStudioProvider.display_name == "LM Studio"
 
     def test_detect_returns_false_when_unavailable(self):
-        from providers.lmstudio_provider import LMStudioProvider
+        from ai_model_explorer.providers.lmstudio_provider import LMStudioProvider
 
         provider = LMStudioProvider()
         # LM Studio likely not running in test environment
@@ -74,8 +74,8 @@ class TestLMStudioProvider:
         assert isinstance(result, bool)
 
     def test_search_returns_search_result(self):
-        from providers.base import SearchResult
-        from providers.lmstudio_provider import LMStudioProvider
+        from ai_model_explorer.providers.base import SearchResult
+        from ai_model_explorer.providers.lmstudio_provider import LMStudioProvider
 
         provider = LMStudioProvider()
         result = provider.search("*", {"has_gpu": False, "vram_total": 0, "ram_total": 16})
@@ -84,7 +84,7 @@ class TestLMStudioProvider:
         assert isinstance(result.errors, list)
 
     def test_list_installed_returns_list(self):
-        from providers.lmstudio_provider import LMStudioProvider
+        from ai_model_explorer.providers.lmstudio_provider import LMStudioProvider
 
         provider = LMStudioProvider()
         installed = provider.list_installed()
@@ -98,21 +98,21 @@ class TestLMStudioProvider:
 
 class TestDockerProvider:
     def test_slug(self):
-        from providers.docker_provider import DockerProvider
+        from ai_model_explorer.providers.docker_provider import DockerProvider
 
         assert DockerProvider.slug == "docker"
         assert DockerProvider.display_name == "Docker"
 
     def test_detect_returns_false_when_unavailable(self):
-        from providers.docker_provider import DockerProvider
+        from ai_model_explorer.providers.docker_provider import DockerProvider
 
         provider = DockerProvider()
         result = provider.detect()
         assert isinstance(result, bool)
 
     def test_search_returns_search_result(self):
-        from providers.base import SearchResult
-        from providers.docker_provider import DockerProvider
+        from ai_model_explorer.providers.base import SearchResult
+        from ai_model_explorer.providers.docker_provider import DockerProvider
 
         provider = DockerProvider()
         result = provider.search("*", {"has_gpu": False, "vram_total": 0, "ram_total": 16})
@@ -128,21 +128,21 @@ class TestDockerProvider:
 
 class TestMLXProvider:
     def test_slug(self):
-        from providers.mlx_provider import MLXProvider
+        from ai_model_explorer.providers.mlx_provider import MLXProvider
 
         assert MLXProvider.slug == "mlx"
         assert MLXProvider.display_name == "MLX"
 
     def test_detect_returns_false_on_non_macos(self):
-        from providers.mlx_provider import MLXProvider
+        from ai_model_explorer.providers.mlx_provider import MLXProvider
 
         provider = MLXProvider()
-        with patch("providers.mlx_provider.platform.system", return_value="Windows"):
+        with patch("ai_model_explorer.providers.mlx_provider.platform.system", return_value="Windows"):
             assert provider.detect() is False
 
     def test_search_returns_search_result(self):
-        from providers.base import SearchResult
-        from providers.mlx_provider import MLXProvider
+        from ai_model_explorer.providers.base import SearchResult
+        from ai_model_explorer.providers.mlx_provider import MLXProvider
 
         provider = MLXProvider()
         result = provider.search("*", {"has_gpu": False, "vram_total": 0, "ram_total": 16})
@@ -151,7 +151,7 @@ class TestMLXProvider:
         assert isinstance(result.errors, list)
 
     def test_list_installed_returns_list(self):
-        from providers.mlx_provider import MLXProvider
+        from ai_model_explorer.providers.mlx_provider import MLXProvider
 
         provider = MLXProvider()
         installed = provider.list_installed()
@@ -165,7 +165,7 @@ class TestMLXProvider:
 
 class TestBaseProviderInterface:
     def test_lmstudio_implements_all_methods(self):
-        from providers.lmstudio_provider import LMStudioProvider
+        from ai_model_explorer.providers.lmstudio_provider import LMStudioProvider
 
         provider = LMStudioProvider()
         assert hasattr(provider, "detect")
@@ -176,7 +176,7 @@ class TestBaseProviderInterface:
         assert callable(provider.list_installed)
 
     def test_docker_implements_all_methods(self):
-        from providers.docker_provider import DockerProvider
+        from ai_model_explorer.providers.docker_provider import DockerProvider
 
         provider = DockerProvider()
         assert hasattr(provider, "detect")
@@ -184,7 +184,7 @@ class TestBaseProviderInterface:
         assert hasattr(provider, "list_installed")
 
     def test_mlx_implements_all_methods(self):
-        from providers.mlx_provider import MLXProvider
+        from ai_model_explorer.providers.mlx_provider import MLXProvider
 
         provider = MLXProvider()
         assert hasattr(provider, "detect")

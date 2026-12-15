@@ -32,7 +32,7 @@ def _latest_changelog_version() -> str:
 
 def test_package_cli_and_changelog_versions_match():
     """Published package metadata, CLI output, and latest release notes must stay aligned."""
-    from cli import get_version
+    from ai_model_explorer.cli import get_version
 
     project_version = _project_version()
     assert get_version() == project_version

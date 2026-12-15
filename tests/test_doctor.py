@@ -7,9 +7,8 @@ import time
 import requests
 from click.testing import CliRunner
 
-import cli
-import config
-from core import diagnostics
+from ai_model_explorer import cli, config
+from ai_model_explorer.core import diagnostics
 
 
 def check(report, name):

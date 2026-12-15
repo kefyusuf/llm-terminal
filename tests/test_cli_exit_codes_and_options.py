@@ -6,9 +6,9 @@ import json
 
 from click.testing import CliRunner
 
-import cli as cli_module
-import providers.hf_provider as hf_provider
-import providers.ollama_provider as ollama_provider
+import ai_model_explorer.providers.hf_provider as hf_provider
+import ai_model_explorer.providers.ollama_provider as ollama_provider
+from ai_model_explorer import cli as cli_module
 
 
 class _StubMonitor:

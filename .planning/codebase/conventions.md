@@ -1,6 +1,6 @@
 ---
 generated: true
-generated_from: cfc1c04cd481d5c5eb7df083058444ffcef63680
+generated_from: dd7e3bf914b210149e50c023fc48ade5b2ee2876
 generated_at: 2026-12-15
 generator: .agents/prompts/refresh-context.md@v1
 sources: [pyproject.toml, scripts/dev.py, docs/maintenance.md, AGENTS.md]
@@ -30,10 +30,10 @@ sources: [pyproject.toml, scripts/dev.py, docs/maintenance.md, AGENTS.md]
   `python scripts/dev.py verify` before pushing; ruff also selects
   bandit `S` — subprocess calls are fixed argv lists, never
   `shell=True`, and external inputs are validated before use.
-- Providers return `providers/base.SearchResult`; structured failures
-  go through `core/errors.ProviderError` alongside legacy error
+- Providers return `src/ai_model_explorer/providers/base.SearchResult`; structured failures
+  go through `src/ai_model_explorer/core/errors.ProviderError` alongside legacy error
   strings. New endpoint configuration must pass
-  `core/endpoint_url.validate_http_base_url`.
+  `src/ai_model_explorer/core/endpoint_url.validate_http_base_url`.
 - Tests live in `tests/test_*.py` with fake sessions/APIs (stubs accept
   `**kwargs` like `requests`). Every bug fix lands with a regression
   test named after the behavior.

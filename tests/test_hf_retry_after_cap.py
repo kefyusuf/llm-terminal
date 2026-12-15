@@ -5,7 +5,7 @@ from unittest.mock import patch
 from huggingface_hub.errors import HfHubHTTPError
 from requests import Response
 
-from providers.hf_provider import search_hf_models
+from ai_model_explorer.providers.hf_provider import search_hf_models
 
 SPECS = {"has_gpu": False, "vram_total": 0.0, "vram_free": 0.0, "ram_total": 16.0, "ram_free": 16.0}
 
@@ -19,8 +19,8 @@ def _rate_limited(retry_after):
 
 def test_long_retry_after_is_reported_without_sleeping():
     with (
-        patch("providers.hf_provider.HfApi.list_models", side_effect=_rate_limited(3600)) as calls,
-        patch("providers.hf_provider.time.sleep") as sleep,
+        patch("ai_model_explorer.providers.hf_provider.HfApi.list_models", side_effect=_rate_limited(3600)) as calls,
+        patch("ai_model_explorer.providers.hf_provider.time.sleep") as sleep,
     ):
         results, errors = search_hf_models("test", SPECS, {})
 
@@ -33,10 +33,10 @@ def test_long_retry_after_is_reported_without_sleeping():
 def test_short_retry_after_is_still_honoured():
     with (
         patch(
-            "providers.hf_provider.HfApi.list_models",
+            "ai_model_explorer.providers.hf_provider.HfApi.list_models",
             side_effect=[_rate_limited(2), []],
         ) as calls,
-        patch("providers.hf_provider.time.sleep") as sleep,
+        patch("ai_model_explorer.providers.hf_provider.time.sleep") as sleep,
     ):
         _results, errors = search_hf_models("test", SPECS, {})
 

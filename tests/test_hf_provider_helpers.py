@@ -1,4 +1,4 @@
-from providers.hf_provider import classify_hidden_gem
+from ai_model_explorer.providers.hf_provider import classify_hidden_gem
 
 
 def test_classify_hidden_gem_positive_case():

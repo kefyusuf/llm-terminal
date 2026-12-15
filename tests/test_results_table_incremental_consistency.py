@@ -6,7 +6,7 @@ import time
 import pytest
 from textual.widgets import DataTable, Static
 
-from tui_app import AIModelViewer
+from ai_model_explorer.tui_app import AIModelViewer
 
 
 class _LayoutOnlyViewer(AIModelViewer):
@@ -22,7 +22,7 @@ class _LayoutOnlyViewer(AIModelViewer):
 
 @pytest.mark.parametrize("width, compact", [(80, True), (100, True), (120, True), (160, True), (100, False), (140, False)])
 def test_download_column_remains_visible_without_horizontal_overflow(monkeypatch, width, compact):
-    monkeypatch.setattr("app.search_controller.get_provider_filter_labels", lambda: ("Ollama",))
+    monkeypatch.setattr("ai_model_explorer.app.search_controller.get_provider_filter_labels", lambda: ("Ollama",))
 
     async def run():
         app = _LayoutOnlyViewer()
@@ -148,7 +148,7 @@ def _result(
 
 
 def test_same_key_set_reorders_rows_when_sort_mode_changes(monkeypatch):
-    monkeypatch.setattr("app.search_controller.get_provider_filter_labels", lambda: ("Ollama",))
+    monkeypatch.setattr("ai_model_explorer.app.search_controller.get_provider_filter_labels", lambda: ("Ollama",))
 
     async def _run() -> None:
         app = _LayoutOnlyViewer()
@@ -224,7 +224,7 @@ def test_download_refresh_only_writes_changed_cells_and_preserves_view(monkeypat
 
 
 def test_same_key_metadata_change_updates_non_download_cells(monkeypatch):
-    monkeypatch.setattr("app.search_controller.get_provider_filter_labels", lambda: ("Ollama",))
+    monkeypatch.setattr("ai_model_explorer.app.search_controller.get_provider_filter_labels", lambda: ("Ollama",))
 
     async def _run() -> None:
         app = _LayoutOnlyViewer()

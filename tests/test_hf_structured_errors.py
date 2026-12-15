@@ -3,7 +3,7 @@ from unittest.mock import patch
 from huggingface_hub.errors import HfHubHTTPError
 from requests import Response
 
-from providers.hf_provider import HuggingFaceProvider, search_hf_models
+from ai_model_explorer.providers.hf_provider import HuggingFaceProvider, search_hf_models
 
 
 def _specs():
@@ -29,8 +29,8 @@ def _http_error(status_code, retry_after=None):
 def test_direct_search_keeps_legacy_two_item_tuple():
     """Direct non-page-info callers must keep receiving exactly two values."""
     with (
-        patch("providers.hf_provider.HfApi.list_models", side_effect=_http_error(404)),
-        patch("providers.hf_provider.time.sleep"),
+        patch("ai_model_explorer.providers.hf_provider.HfApi.list_models", side_effect=_http_error(404)),
+        patch("ai_model_explorer.providers.hf_provider.time.sleep"),
     ):
         result = search_hf_models("test", _specs(), {})
 
@@ -41,8 +41,8 @@ def test_direct_search_keeps_legacy_two_item_tuple():
 def test_direct_search_keeps_legacy_three_item_page_info_tuple():
     """Page-info callers must keep receiving exactly three values."""
     with (
-        patch("providers.hf_provider.HfApi.list_models", side_effect=_http_error(404)),
-        patch("providers.hf_provider.time.sleep"),
+        patch("ai_model_explorer.providers.hf_provider.HfApi.list_models", side_effect=_http_error(404)),
+        patch("ai_model_explorer.providers.hf_provider.time.sleep"),
     ):
         result = search_hf_models("test", _specs(), {}, return_page_info=True)
 
@@ -57,10 +57,10 @@ def test_provider_exposes_rate_limit_structured_error_with_legacy_message():
 
     with (
         patch(
-            "providers.hf_provider.HfApi.list_models",
+            "ai_model_explorer.providers.hf_provider.HfApi.list_models",
             side_effect=[error, error, error],
         ),
-        patch("providers.hf_provider.time.sleep"),
+        patch("ai_model_explorer.providers.hf_provider.time.sleep"),
     ):
         result = provider.search("test", _specs(), limit=5)
 
@@ -80,7 +80,7 @@ def test_provider_marks_permanent_http_error_non_retryable():
     provider = HuggingFaceProvider(model_info_cache={})
 
     with patch(
-        "providers.hf_provider.HfApi.list_models",
+        "ai_model_explorer.providers.hf_provider.HfApi.list_models",
         side_effect=_http_error(404),
     ):
         result = provider.search("test", _specs(), limit=5)
@@ -107,7 +107,7 @@ def test_provider_marks_model_parse_failure_structured():
             self.siblings = []
 
     provider = HuggingFaceProvider(model_info_cache={})
-    with patch("providers.hf_provider.HfApi.list_models", return_value=[BrokenModel()]):
+    with patch("ai_model_explorer.providers.hf_provider.HfApi.list_models", return_value=[BrokenModel()]):
         result = provider.search("test", _specs(), limit=5)
 
     assert result.errors == ["Hugging Face model parse failed: missing model repository id"]

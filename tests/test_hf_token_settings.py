@@ -2,7 +2,7 @@
 
 from pydantic import SecretStr
 
-from config import Settings, resolved_hf_token
+from ai_model_explorer.config import Settings, resolved_hf_token
 
 
 def test_hf_token_accepts_project_prefixed_env(monkeypatch):

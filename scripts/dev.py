@@ -274,7 +274,7 @@ def verify() -> int:
     run_checked_step("pytest", [str(venv_python), "-m", "pytest", "-q"], root)
     run_checked_step(
         "import smoke",
-        [str(venv_python), "-c", "import main, app; print('import-ok')"],
+        [str(venv_python), "-c", "import ai_model_explorer.main, ai_model_explorer.app; print('import-ok')"],
         root,
     )
     run_checked_step("ruff", [str(venv_python), "-m", "ruff", "check", "."], root)
@@ -336,24 +336,24 @@ def smoke() -> int:
     smoke_env["AIMODEL_SMOKE"] = "1"
     tui_timeout = 45
 
-    run_smoke_step("cli", [str(venv_python), "-m", "cli", "system"], root, timeout=10)
+    run_smoke_step("cli", [str(venv_python), "-m", "ai_model_explorer.cli", "system"], root, timeout=10)
     run_smoke_step(
         "api",
-        [str(venv_python), "-m", "api_server"],
+        [str(venv_python), "-m", "ai_model_explorer.api_server"],
         root,
         timeout=15,
         env=smoke_env,
     )
     run_smoke_step(
         "tui",
-        [str(venv_python), "main.py"],
+        [str(venv_python), "-m", "ai_model_explorer.main"],
         root,
         timeout=tui_timeout,
         env=smoke_env,
     )
     run_smoke_step(
         "download-manager",
-        [str(venv_python), "-m", "downloads.manager"],
+        [str(venv_python), "-m", "ai_model_explorer.downloads.manager"],
         root,
         timeout=15,
         env=smoke_env,

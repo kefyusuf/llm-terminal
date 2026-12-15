@@ -8,8 +8,8 @@ import pytest
 
 @pytest.mark.parametrize("status, expected", [(500, []), (200, ["deepseek", "qwen"])])
 def test_installed_model_probe_uses_one_attempt_and_keeps_name_contract(monkeypatch, status, expected):
-    import config
-    from providers.ollama_provider import get_installed_ollama_models
+    from ai_model_explorer import config
+    from ai_model_explorer.providers.ollama_provider import get_installed_ollama_models
 
     calls = []
 

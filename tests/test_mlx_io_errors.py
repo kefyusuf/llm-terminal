@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from providers.mlx_provider import MLXProvider
+from ai_model_explorer.providers.mlx_provider import MLXProvider
 
 
 class BrokenCachePath:
@@ -57,7 +57,7 @@ def _patch_success_helpers(monkeypatch) -> None:
         staticmethod(lambda _path: 1.0),
     )
     monkeypatch.setattr(
-        "providers.mlx_provider.enrich_result_with_scores",
+        "ai_model_explorer.providers.mlx_provider.enrich_result_with_scores",
         lambda _model, _specs: None,
     )
 
@@ -69,7 +69,7 @@ def test_unreadable_cache_is_contained_and_later_cache_is_searched(monkeypatch, 
     readable.mkdir()
     _make_mlx_model(readable)
 
-    monkeypatch.setattr("providers.mlx_provider._MLX_CACHE_PATHS", [broken, readable])
+    monkeypatch.setattr("ai_model_explorer.providers.mlx_provider._MLX_CACHE_PATHS", [broken, readable])
     _patch_success_helpers(monkeypatch)
 
     result = MLXProvider().search("qwen", _specs(), limit=5)
@@ -91,7 +91,7 @@ def test_unreadable_cache_is_contained_and_later_cache_is_searched(monkeypatch, 
 def test_missing_cache_remains_silent(monkeypatch):
     """Absent cache roots should remain normal empty-search conditions."""
     monkeypatch.setattr(
-        "providers.mlx_provider._MLX_CACHE_PATHS",
+        "ai_model_explorer.providers.mlx_provider._MLX_CACHE_PATHS",
         [MissingCachePath()],
     )
 
@@ -108,7 +108,7 @@ def test_successful_cache_scan_adds_no_diagnostics(monkeypatch, tmp_path):
     cache_root.mkdir()
     _make_mlx_model(cache_root, "llama-8b")
 
-    monkeypatch.setattr("providers.mlx_provider._MLX_CACHE_PATHS", [cache_root])
+    monkeypatch.setattr("ai_model_explorer.providers.mlx_provider._MLX_CACHE_PATHS", [cache_root])
     _patch_success_helpers(monkeypatch)
 
     result = MLXProvider().search("llama", _specs(), limit=5)

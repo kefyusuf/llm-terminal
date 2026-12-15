@@ -3,8 +3,8 @@
 from types import SimpleNamespace
 from unittest.mock import Mock
 
-import config
-from api_server import ModelAPIHandler
+from ai_model_explorer import config
+from ai_model_explorer.api_server import ModelAPIHandler
 
 
 class _FakeMonitor:
@@ -31,7 +31,7 @@ def test_rest_hf_search_passes_configured_token(monkeypatch):
         return [], []
 
     monkeypatch.setattr(config.settings, "hf_token", "resolved-token")
-    monkeypatch.setattr("providers.hf_provider.search_hf_models", fake_search_hf_models)
+    monkeypatch.setattr("ai_model_explorer.providers.hf_provider.search_hf_models", fake_search_hf_models)
 
     handler = object.__new__(ModelAPIHandler)
     handler.server = SimpleNamespace(monitor=_FakeMonitor())

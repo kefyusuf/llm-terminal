@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 from textual.app import App
 
-from app.modals import DownloadJobModal
-from tui_app import AIModelViewer
+from ai_model_explorer.app.modals import DownloadJobModal
+from ai_model_explorer.tui_app import AIModelViewer
 
 
 class _DummyMonitor:
@@ -30,8 +30,8 @@ class _DummyMonitor:
 
 
 def _make_viewer(monkeypatch):
-    monkeypatch.setattr("app.status_bar.HardwareMonitor", _DummyMonitor)
-    monkeypatch.setattr("app.search_controller.get_provider_filter_labels", lambda: ["Ollama"])
+    monkeypatch.setattr("ai_model_explorer.app.status_bar.HardwareMonitor", _DummyMonitor)
+    monkeypatch.setattr("ai_model_explorer.app.search_controller.get_provider_filter_labels", lambda: ["Ollama"])
     return AIModelViewer()
 
 

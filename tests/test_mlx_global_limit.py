@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from providers.mlx_provider import MLXProvider
+from ai_model_explorer.providers.mlx_provider import MLXProvider
 
 
 class ForbiddenCachePath:
@@ -38,7 +38,7 @@ def _patch_success_helpers(monkeypatch) -> None:
         staticmethod(lambda _path: 1.0),
     )
     monkeypatch.setattr(
-        "providers.mlx_provider.enrich_result_with_scores",
+        "ai_model_explorer.providers.mlx_provider.enrich_result_with_scores",
         lambda _model, _specs: None,
     )
 
@@ -50,7 +50,7 @@ def test_limit_is_global_across_cache_roots(monkeypatch, tmp_path):
     _make_mlx_model(first_cache, "qwen-7b")
 
     monkeypatch.setattr(
-        "providers.mlx_provider._MLX_CACHE_PATHS",
+        "ai_model_explorer.providers.mlx_provider._MLX_CACHE_PATHS",
         [first_cache, ForbiddenCachePath()],
     )
     _patch_success_helpers(monkeypatch)
@@ -73,7 +73,7 @@ def test_results_below_limit_can_span_multiple_cache_roots(monkeypatch, tmp_path
     _make_mlx_model(second_cache, "llama-8b")
 
     monkeypatch.setattr(
-        "providers.mlx_provider._MLX_CACHE_PATHS",
+        "ai_model_explorer.providers.mlx_provider._MLX_CACHE_PATHS",
         [first_cache, second_cache],
     )
     _patch_success_helpers(monkeypatch)
@@ -91,7 +91,7 @@ def test_results_below_limit_can_span_multiple_cache_roots(monkeypatch, tmp_path
 def test_zero_limit_returns_without_scanning_cache_roots(monkeypatch):
     """A zero result cap should return an empty non-paginated result immediately."""
     monkeypatch.setattr(
-        "providers.mlx_provider._MLX_CACHE_PATHS",
+        "ai_model_explorer.providers.mlx_provider._MLX_CACHE_PATHS",
         [ForbiddenCachePath()],
     )
 

@@ -6,7 +6,7 @@ import pytest
 from textual.app import App
 from textual.widgets import Button, Label
 
-from app.responsive_modals import ModelDetailModal
+from ai_model_explorer.app.responsive_modals import ModelDetailModal
 
 
 class _HostApp(App):

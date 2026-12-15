@@ -1,5 +1,5 @@
-from providers.hf_provider import _format_hf_http_error
-from providers.ollama_provider import _retry_after_from_response
+from ai_model_explorer.providers.hf_provider import _format_hf_http_error
+from ai_model_explorer.providers.ollama_provider import _retry_after_from_response
 
 
 class _DummyResponse:

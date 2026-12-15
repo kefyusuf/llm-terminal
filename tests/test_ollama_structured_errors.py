@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 from requests.exceptions import ConnectionError, Timeout
 
-from providers.ollama_provider import OllamaProvider, search_ollama_models
+from ai_model_explorer.providers.ollama_provider import OllamaProvider, search_ollama_models
 
 _FIXTURE_DIR = Path(__file__).parent / "fixtures" / "ollama"
 
@@ -50,7 +50,7 @@ def test_direct_search_keeps_legacy_three_item_tuple():
     """Direct callers must keep receiving the established three-item tuple."""
     response = FakeResponse(status_code=404)
     with patch(
-        "providers.ollama_provider.get_session",
+        "ai_model_explorer.providers.ollama_provider.get_session",
         return_value=FakeSession(response=response),
     ):
         result = search_ollama_models("test", _specs(), [])
@@ -65,7 +65,7 @@ def test_provider_exposes_rate_limit_structured_error_with_legacy_message():
     provider = OllamaProvider()
 
     with patch(
-        "providers.ollama_provider.get_session",
+        "ai_model_explorer.providers.ollama_provider.get_session",
         return_value=FakeSession(response=response),
     ):
         result = provider.search("test", _specs(), limit=5)
@@ -87,7 +87,7 @@ def test_provider_marks_server_error_retryable():
     provider = OllamaProvider()
 
     with patch(
-        "providers.ollama_provider.get_session",
+        "ai_model_explorer.providers.ollama_provider.get_session",
         return_value=FakeSession(response=response),
     ):
         result = provider.search("test", _specs(), limit=5)
@@ -104,7 +104,7 @@ def test_provider_marks_timeout_retryable():
     provider = OllamaProvider()
 
     with patch(
-        "providers.ollama_provider.get_session",
+        "ai_model_explorer.providers.ollama_provider.get_session",
         return_value=FakeSession(exc=Timeout("slow")),
     ):
         result = provider.search("test", _specs(), limit=5)
@@ -121,7 +121,7 @@ def test_provider_marks_connection_failure_transport_error():
     provider = OllamaProvider()
 
     with patch(
-        "providers.ollama_provider.get_session",
+        "ai_model_explorer.providers.ollama_provider.get_session",
         return_value=FakeSession(exc=ConnectionError("offline")),
     ):
         result = provider.search("test", _specs(), limit=5)
@@ -140,10 +140,10 @@ def test_provider_marks_parse_failure_non_retryable():
 
     with (
         patch(
-            "providers.ollama_provider.get_session",
+            "ai_model_explorer.providers.ollama_provider.get_session",
             return_value=FakeSession(response=response),
         ),
-        patch("providers.ollama_provider.BeautifulSoup", side_effect=ValueError("bad html")),
+        patch("ai_model_explorer.providers.ollama_provider.BeautifulSoup", side_effect=ValueError("bad html")),
     ):
         result = provider.search("test", _specs(), limit=5)
 
@@ -160,7 +160,7 @@ def test_provider_reports_unsupported_search_shape_as_parse_error():
     provider = OllamaProvider()
 
     with patch(
-        "providers.ollama_provider.get_session",
+        "ai_model_explorer.providers.ollama_provider.get_session",
         return_value=FakeSession(response=response),
     ):
         result = provider.search("test", _specs(), limit=5)

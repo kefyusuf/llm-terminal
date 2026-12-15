@@ -2,7 +2,7 @@
 
 import pytest
 
-from downloads.store import DownloadStore
+from ai_model_explorer.downloads.store import DownloadStore
 
 
 @pytest.mark.parametrize(

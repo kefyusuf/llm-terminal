@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import pytest
 
-import providers
+from ai_model_explorer import providers
 
 
 class _BrokenOptionalProvider:
@@ -28,8 +28,8 @@ def test_import_error_is_contained_and_warned():
         raise ImportError("missing dependency")
 
     with (
-        patch("providers._get_mlx_provider", new=_get_mlx_provider),
-        patch("providers.logger.warning") as warning,
+        patch("ai_model_explorer.providers._get_mlx_provider", new=_get_mlx_provider),
+        patch("ai_model_explorer.providers.logger.warning") as warning,
     ):
         classes = providers.get_all_provider_classes()
 
@@ -43,7 +43,7 @@ def test_import_error_is_contained_and_warned():
 
 def test_unexpected_lazy_import_exception_propagates():
     with (
-        patch("providers._get_mlx_provider", side_effect=RuntimeError("programming bug")),
+        patch("ai_model_explorer.providers._get_mlx_provider", side_effect=RuntimeError("programming bug")),
         pytest.raises(RuntimeError, match="programming bug"),
     ):
         providers.get_all_provider_classes()
@@ -51,9 +51,9 @@ def test_unexpected_lazy_import_exception_propagates():
 
 def test_unexpected_detection_failure_is_fail_closed_and_warned():
     with (
-        patch("providers.get_all_provider_classes", return_value=[_BrokenOptionalProvider]),
-        patch("core.hardware.check_ollama_running", return_value=False),
-        patch("providers.logger.warning") as warning,
+        patch("ai_model_explorer.providers.get_all_provider_classes", return_value=[_BrokenOptionalProvider]),
+        patch("ai_model_explorer.core.hardware.check_ollama_running", return_value=False),
+        patch("ai_model_explorer.providers.logger.warning") as warning,
     ):
         available = providers.detect_available_providers()
 
@@ -68,9 +68,9 @@ def test_unexpected_detection_failure_is_fail_closed_and_warned():
 
 def test_unexpected_constructor_failure_is_fail_closed_and_warned():
     with (
-        patch("providers.get_all_provider_classes", return_value=[_BrokenOptionalConstructor]),
-        patch("core.hardware.check_ollama_running", return_value=True),
-        patch("providers.logger.warning") as warning,
+        patch("ai_model_explorer.providers.get_all_provider_classes", return_value=[_BrokenOptionalConstructor]),
+        patch("ai_model_explorer.core.hardware.check_ollama_running", return_value=True),
+        patch("ai_model_explorer.providers.logger.warning") as warning,
     ):
         available = providers.detect_available_providers()
 
@@ -92,9 +92,9 @@ def test_builtin_availability_survives_unexpected_detection_failure():
             raise AssertionError("programming bug")
 
     with (
-        patch("providers.get_all_provider_classes", return_value=[_BrokenHuggingFaceProvider]),
-        patch("core.hardware.check_ollama_running", return_value=False),
-        patch("providers.logger.warning") as warning,
+        patch("ai_model_explorer.providers.get_all_provider_classes", return_value=[_BrokenHuggingFaceProvider]),
+        patch("ai_model_explorer.core.hardware.check_ollama_running", return_value=False),
+        patch("ai_model_explorer.providers.logger.warning") as warning,
     ):
         available = providers.detect_available_providers()
 

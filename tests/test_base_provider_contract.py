@@ -16,8 +16,8 @@ from unittest.mock import patch
 
 import pytest
 
-from providers import BaseProvider, get_all_provider_classes
-from providers.base import SearchResult
+from ai_model_explorer.providers import BaseProvider, get_all_provider_classes
+from ai_model_explorer.providers.base import SearchResult
 
 PROVIDER_CLASSES = get_all_provider_classes()
 
@@ -102,10 +102,10 @@ def test_every_provider_has_search_method(provider_cls):
 
 
 def test_lmstudio_search_returns_search_result():
-    from providers.lmstudio_provider import LMStudioProvider
+    from ai_model_explorer.providers.lmstudio_provider import LMStudioProvider
 
     provider = LMStudioProvider()
-    with patch("providers.lmstudio_provider.get_session") as mock_session:
+    with patch("ai_model_explorer.providers.lmstudio_provider.get_session") as mock_session:
         mock_session.return_value.get.return_value.status_code = 200
         mock_session.return_value.get.return_value.json.return_value = {
             "data": [{"id": "llama-3-8b"}]
@@ -117,10 +117,10 @@ def test_lmstudio_search_returns_search_result():
 
 
 def test_docker_search_returns_search_result():
-    from providers.docker_provider import DockerProvider
+    from ai_model_explorer.providers.docker_provider import DockerProvider
 
     provider = DockerProvider()
-    with patch("providers.docker_provider.get_session") as mock_session:
+    with patch("ai_model_explorer.providers.docker_provider.get_session") as mock_session:
         mock_session.return_value.get.return_value.status_code = 200
         mock_session.return_value.get.return_value.json.return_value = ["model-a", "model-b"]
         result = provider.search("model", _fake_specs(), limit=5)
@@ -129,7 +129,7 @@ def test_docker_search_returns_search_result():
 
 
 def test_mlx_search_returns_search_result():
-    from providers.mlx_provider import MLXProvider
+    from ai_model_explorer.providers.mlx_provider import MLXProvider
 
     provider = MLXProvider()
     with patch("pathlib.Path.home") as mock_home:
@@ -143,7 +143,7 @@ def test_mlx_search_returns_search_result():
 def test_hf_provider_search_returns_search_result():
     from huggingface_hub import HfApi
 
-    from providers.hf_provider import HuggingFaceProvider
+    from ai_model_explorer.providers.hf_provider import HuggingFaceProvider
 
     class _FakeModel:
         modelId = "test/repo-1"
@@ -172,11 +172,11 @@ def test_hf_provider_search_returns_search_result():
 
 
 def test_ollama_provider_search_returns_search_result():
-    from providers.ollama_provider import OllamaProvider
+    from ai_model_explorer.providers.ollama_provider import OllamaProvider
 
     provider = OllamaProvider()
     provider.installed = []
-    with patch("providers.ollama_provider.search_ollama_models") as mock_search:
+    with patch("ai_model_explorer.providers.ollama_provider.search_ollama_models") as mock_search:
         mock_search.return_value = ([{"id": "llama3"}], [], False)
         result = provider.search("llama", _fake_specs(), limit=5)
     assert isinstance(result, SearchResult)
@@ -185,13 +185,13 @@ def test_ollama_provider_search_returns_search_result():
 
 
 def test_ollama_provider_search_with_installed_refreshes_when_empty():
-    from providers.ollama_provider import OllamaProvider
+    from ai_model_explorer.providers.ollama_provider import OllamaProvider
 
     provider = OllamaProvider()
     provider.installed = []
-    with patch("providers.ollama_provider.get_installed_ollama_models") as mock_get:
+    with patch("ai_model_explorer.providers.ollama_provider.get_installed_ollama_models") as mock_get:
         mock_get.return_value = ["llama3"]
-        with patch("providers.ollama_provider.search_ollama_models") as mock_search:
+        with patch("ai_model_explorer.providers.ollama_provider.search_ollama_models") as mock_search:
             mock_search.return_value = ([], [], False)
             provider.search_with_installed("llama", _fake_specs(), limit=5)
         assert provider.installed == ["llama3"]
@@ -219,11 +219,11 @@ def test_polymorphic_dispatch_returns_unified_shape():
         # the function so we don't hit the network.
         instance = provider_cls()
         if hasattr(instance, "_search_hf_models") or provider_cls.__name__ == "HuggingFaceProvider":
-            with patch("providers.hf_provider.search_hf_models") as mock_fn:
+            with patch("ai_model_explorer.providers.hf_provider.search_hf_models") as mock_fn:
                 mock_fn.return_value = ([], [], False)
                 result = instance.search("x", _fake_specs(), limit=5)
         elif provider_cls.__name__ == "OllamaProvider":
-            with patch("providers.ollama_provider.search_ollama_models") as mock_fn:
+            with patch("ai_model_explorer.providers.ollama_provider.search_ollama_models") as mock_fn:
                 mock_fn.return_value = ([], [], False)
                 result = instance.search("x", _fake_specs(), limit=5)
         elif provider_cls.__name__ == "MLXProvider":

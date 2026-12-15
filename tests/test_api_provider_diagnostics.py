@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-import providers.hf_provider as hf_provider
-import providers.ollama_provider as ollama_provider
-from api_server import ModelAPIHandler
-from core.errors import ProviderError
+import ai_model_explorer.providers.hf_provider as hf_provider
+import ai_model_explorer.providers.ollama_provider as ollama_provider
+from ai_model_explorer.api_server import ModelAPIHandler
+from ai_model_explorer.core.errors import ProviderError
 
 
 class StubMonitor:

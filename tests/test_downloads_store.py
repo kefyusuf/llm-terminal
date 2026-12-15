@@ -7,7 +7,7 @@ import sqlite3
 
 import pytest
 
-from downloads.store import DownloadStore
+from ai_model_explorer.downloads.store import DownloadStore
 
 
 def _make_store(tmp_path):

@@ -10,7 +10,7 @@ import pytest
 import requests
 from textual.widgets import DataTable
 
-from tui_app import AIModelViewer
+from ai_model_explorer.tui_app import AIModelViewer
 
 
 class _Monitor:
@@ -48,12 +48,12 @@ async def _wait_for_ui(pilot, ready, description, *, timeout=2):
 @pytest.mark.parametrize("fast_delay", [0, 0.5])
 @pytest.mark.parametrize("completion_delay", [0, 2.2])
 def test_search_renders_a_scored_prefix_without_caching_or_completing(monkeypatch, tmp_path, fast_delay, completion_delay):
-    from core import cache_db
+    from ai_model_explorer.core import cache_db
 
     monkeypatch.setattr(cache_db, "_cache_db_path", tmp_path / "cache.db")
     cache_db.init_db()
-    monkeypatch.setattr("app.status_bar.HardwareMonitor", _Monitor)
-    monkeypatch.setattr("app.search_controller.get_provider_filter_labels", lambda: ["Ollama"])
+    monkeypatch.setattr("ai_model_explorer.app.status_bar.HardwareMonitor", _Monitor)
+    monkeypatch.setattr("ai_model_explorer.app.search_controller.get_provider_filter_labels", lambda: ["Ollama"])
     release = threading.Event()
     slow_entered = threading.Event()
 
@@ -122,12 +122,12 @@ def test_search_renders_a_scored_prefix_without_caching_or_completing(monkeypatc
 
 @pytest.mark.parametrize("new_delay", [0, 1.5])
 def test_new_search_ignores_late_rows_from_cancelled_search(monkeypatch, tmp_path, new_delay):
-    from core import cache_db
+    from ai_model_explorer.core import cache_db
 
     monkeypatch.setattr(cache_db, "_cache_db_path", tmp_path / "cache.db")
     cache_db.init_db()
-    monkeypatch.setattr("app.status_bar.HardwareMonitor", _Monitor)
-    monkeypatch.setattr("app.search_controller.get_provider_filter_labels", lambda: ["Ollama"])
+    monkeypatch.setattr("ai_model_explorer.app.status_bar.HardwareMonitor", _Monitor)
+    monkeypatch.setattr("ai_model_explorer.app.search_controller.get_provider_filter_labels", lambda: ["Ollama"])
     release = threading.Event()
     entered = threading.Event()
     returned = threading.Event()

@@ -7,7 +7,10 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from downloads.download_lifecycle import is_valid_ollama_model_name, ollama_run_command
+from ai_model_explorer.downloads.download_lifecycle import (
+    is_valid_ollama_model_name,
+    ollama_run_command,
+)
 
 
 @pytest.mark.parametrize(
@@ -42,7 +45,7 @@ def _model(**plan):
 
 
 def test_powershell_doubles_typographic_single_quotes():
-    from downloads.preflight import hf_download_command
+    from ai_model_explorer.downloads.preflight import hf_download_command
 
     command = hf_download_command(_model(model_directory="C:/models/it\u2019s"), powershell=True)
     assert "'C:/models/it\u2019\u2019s'" in command
@@ -50,14 +53,14 @@ def test_powershell_doubles_typographic_single_quotes():
 
 @pytest.mark.parametrize("powershell", [True, False])
 def test_download_command_rejects_control_characters(powershell):
-    from downloads.preflight import hf_download_command
+    from ai_model_explorer.downloads.preflight import hf_download_command
 
     with pytest.raises(ValueError, match="control characters"):
         hf_download_command(_model(model_directory="/models/a\nrm -rf ~"), powershell=powershell)
 
 
-@patch("providers.ollama_provider.get_session")
-@patch("providers.ollama_provider.get_ollama_model_metadata", return_value=None)
+@patch("ai_model_explorer.providers.ollama_provider.get_session")
+@patch("ai_model_explorer.providers.ollama_provider.get_ollama_model_metadata", return_value=None)
 def test_search_query_is_url_encoded_and_bad_links_skipped(_meta, mock_session):
     response = MagicMock(status_code=200, headers={})
     response.text = (
@@ -66,7 +69,7 @@ def test_search_query_is_url_encoded_and_bad_links_skipped(_meta, mock_session):
         '<a href="/library/-flag">y</a>'
     )
     mock_session.return_value.get.return_value = response
-    from providers.ollama_provider import search_ollama_models
+    from ai_model_explorer.providers.ollama_provider import search_ollama_models
 
     results, _errors, _ = search_ollama_models(
         "a&b c#d", {"has_gpu": False, "ram_total": 16, "ram_free": 16}, [], page_size=10

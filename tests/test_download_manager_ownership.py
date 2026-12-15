@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from downloads.manager import DownloadManager
-from downloads.store import DownloadStore
+from ai_model_explorer.downloads.manager import DownloadManager
+from ai_model_explorer.downloads.store import DownloadStore
 
 MODEL = {"source": "Ollama", "name": "test:latest"}
 MODEL_2 = {"source": "Ollama", "name": "other:latest"}
