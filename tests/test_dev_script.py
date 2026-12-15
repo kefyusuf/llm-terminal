@@ -190,6 +190,10 @@ def test_bootstrap_recreates_venv_when_python_minor_changes(tmp_path, monkeypatc
 def test_lock_check_fails_when_generated_lock_missing(tmp_path, monkeypatch):
     dev = _load_dev_module()
     (tmp_path / "pyproject.toml").write_text('[project]\ndependencies = ["click>=8"]\n', encoding="utf-8")
+    (tmp_path / "requirements.in").write_text(
+        "# Generated from pyproject.toml [project.dependencies] by scripts/dev.py lock. Do not edit.\nclick>=8\n",
+        encoding="utf-8",
+    )
     (tmp_path / "requirements-dev.in").write_text("-r requirements.in\npytest>=8\n", encoding="utf-8")
     (tmp_path / "requirements-windows.txt").write_text("click==8.3.3\n", encoding="utf-8")
 
@@ -250,6 +254,10 @@ def test_lock_regeneration_rejects_non_canonical_python(tmp_path, monkeypatch):
 def test_lock_check_copies_existing_outputs_before_compile(tmp_path, monkeypatch):
     dev = _load_dev_module()
     (tmp_path / "pyproject.toml").write_text('[project]\ndependencies = ["click>=8"]\n', encoding="utf-8")
+    (tmp_path / "requirements.in").write_text(
+        "# Generated from pyproject.toml [project.dependencies] by scripts/dev.py lock. Do not edit.\nclick>=8\n",
+        encoding="utf-8",
+    )
     (tmp_path / "requirements-dev.in").write_text("-r requirements.in\npytest>=8\n", encoding="utf-8")
     (tmp_path / "requirements-windows.txt").write_text("click==8.3.3\n", encoding="utf-8")
     (tmp_path / "requirements-dev-windows.txt").write_text("pytest==8.4.2\n", encoding="utf-8")

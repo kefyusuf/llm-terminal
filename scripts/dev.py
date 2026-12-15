@@ -193,18 +193,11 @@ def _write_generated_runtime_requirements(root: Path, target: Path) -> None:
     """Write the runtime requirements file from pyproject dependencies (#193).
 
     `pyproject.toml` [project.dependencies] is the single source of truth
-    for runtime bounds; the committed requirements.in is only a pointer
-    comment. Lock generation always derives the .in content from pyproject.
+    for runtime bounds. The committed requirements.in is the generated
+    output of this function (kept for tooling that resolves it directly,
+    e.g. the macOS bootstrap wrapper); lock --check fails when it drifts.
     """
-    try:
-        import tomllib
-    except ModuleNotFoundError:
-        raise SystemExit(
-            "[lock] generating requirements from pyproject.toml requires "
-            "Python 3.11+ (canonical lock runtime is Python 3.12)"
-        ) from None
-    data = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
-    dependencies = data["project"]["dependencies"]
+    dependencies = _runtime_requirement_lines(root)
     header = "# Generated from pyproject.toml [project.dependencies] by scripts/dev.py lock. Do not edit.\n"
     target.write_text(header + "\n".join(dependencies) + "\n", encoding="utf-8")
 
@@ -225,7 +218,38 @@ def _stage_lock_sources(root: Path, staging_root: Path, system_name: str | None 
     return staging_requirements
 
 
+def _runtime_requirement_lines(root: Path) -> list[str]:
+    """Return dependency lines generated from pyproject [project.dependencies]."""
+    try:
+        import tomllib
+    except ModuleNotFoundError:
+        raise SystemExit(
+            "[lock] generating requirements from pyproject.toml requires "
+            "Python 3.11+ (canonical lock runtime is Python 3.12)"
+        ) from None
+    data = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+    return list(data["project"]["dependencies"])
+
+
+def _check_runtime_requirements_fresh(root: Path) -> None:
+    """Fail when the committed generated requirements.in drifts from pyproject."""
+    committed = requirement_path(root, "requirements.in")
+    if not committed.exists():
+        raise SystemExit("Missing generated requirements file: requirements.in")
+    committed_lines = [
+        line.strip()
+        for line in committed.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.strip().startswith("#")
+    ]
+    if committed_lines != _runtime_requirement_lines(root):
+        raise SystemExit(
+            "Generated requirements file is stale: requirements.in "
+            "(regenerate with `python scripts/dev.py lock`)"
+        )
+
+
 def check_lock_targets(root: Path, system_name: str | None = None) -> None:
+    _check_runtime_requirements_fresh(root)
     for source_name, output_name in select_lock_targets(system_name):
         output_file = requirement_path(root, output_name)
 
@@ -274,6 +298,11 @@ def lock(*, check: bool = False) -> int:
     with tempfile.TemporaryDirectory() as temp_dir:
         temp_root = Path(temp_dir)
         staged_requirements = _stage_lock_sources(root, temp_root, system_name)
+        # Refresh the committed generated .in alongside the locks it feeds.
+        shutil.copy2(
+            staged_requirements / "requirements.in",
+            requirement_path(root, "requirements.in"),
+        )
         for source_name, output_name in select_lock_targets(system_name):
             compile_lock(
                 staged_requirements / source_name,
