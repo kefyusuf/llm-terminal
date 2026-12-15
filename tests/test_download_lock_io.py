@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import threading
 
-import pytest
-
 from ai_model_explorer.downloads import backends
 from ai_model_explorer.downloads.manager import DownloadManager
 

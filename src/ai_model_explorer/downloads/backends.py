@@ -12,6 +12,7 @@ from contextlib import contextmanager, suppress
 from filelock import Timeout
 from huggingface_hub import get_hf_file_metadata, hf_hub_url
 from huggingface_hub.utils import WeakFileLock, build_hf_headers
+from requests import Session
 
 from ai_model_explorer import config
 from ai_model_explorer.core.endpoint_url import validate_http_base_url
@@ -32,7 +33,7 @@ class DownloadCancelled(Exception):
     """The owner requested cancellation of an active transfer."""
 
 
-_active_ollama_sessions: dict[int, object] = {}
+_active_ollama_sessions: dict[int, Session] = {}
 _active_sessions_lock = threading.Lock()
 
 
