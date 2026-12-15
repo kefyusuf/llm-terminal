@@ -7,6 +7,7 @@ import time
 from collections.abc import Callable
 from typing import Any
 
+from ai_model_explorer.app.download_status_text import state_markup_from_state_and_label
 from ai_model_explorer.core.utils import extract_download_progress
 from ai_model_explorer.downloads.download_history import (
     action_label_for_entry,
@@ -25,7 +26,6 @@ from ai_model_explorer.downloads.download_status import (
     is_active_state,
     label_for_state,
     map_service_job_status,
-    state_markup_from_state_and_label,
 )
 from ai_model_explorer.downloads.manager import DownloadManager
 from ai_model_explorer.providers.capabilities import get_all_provider_capabilities

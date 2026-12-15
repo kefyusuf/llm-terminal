@@ -21,6 +21,7 @@ from ai_model_explorer.core.utils import (
     determine_use_case_key,
     estimate_model_size_gb,
     extract_params,
+    fit_assessment,
     infer_quant_from_name,
     parse_retry_after_seconds,
 )
@@ -93,6 +94,7 @@ class LMStudioProvider(BaseProvider):
         name = result["name"].split("/")[-1] or result["name"]
         size_gb = estimate_model_size_gb(name)
         fit_str, mode_str, _ = calculate_fit(size_gb, specs)
+        assessment = fit_assessment(size_gb, specs)
         result.update(
             {
                 "params": extract_params(name),
@@ -103,6 +105,8 @@ class LMStudioProvider(BaseProvider):
                 "size_source": "estimated",
                 "_size_gb": size_gb,
                 "fit": fit_str,
+                "fit_level": assessment.level,
+                "mode_label": assessment.mode,
                 "mode": mode_str,
             }
         )

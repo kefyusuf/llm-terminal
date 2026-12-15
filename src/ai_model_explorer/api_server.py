@@ -303,7 +303,9 @@ class ModelAPIHandler(BaseHTTPRequestHandler):
                     "size": r.get("size", ""),
                     "use_case": r.get("use_case_key", "general"),
                     "fit": r.get("fit", ""),
+                    "fit_level": r.get("fit_level", ""),
                     "mode": r.get("mode", ""),
+                    "mode_label": r.get("mode_label", ""),
                     "scores": {
                         "quality": r.get("score_quality", 0),
                         "speed": r.get("score_speed", 0),

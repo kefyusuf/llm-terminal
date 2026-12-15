@@ -1,4 +1,5 @@
 import re
+from typing import NamedTuple
 
 USE_CASE_LABELS = {
     "coding": "[bold blue]Coding[/bold blue]",
@@ -52,30 +53,58 @@ def determine_use_case(name):
     return USE_CASE_LABELS[determine_use_case_key(name)]
 
 
-def calculate_fit(size_gb, specs):
-    """Estimate whether a model of *size_gb* fits in the available hardware.
+class FitAssessment(NamedTuple):
+    """Plain (markup-free) hardware-fit assessment (#194).
 
-    Args:
-        size_gb: Estimated model size in gigabytes.
-        specs: Hardware specification dict from :class:`~core.hardware.HardwareMonitor`.
+    ``level`` is one of ``perfect``/``partial``/``slow``/``no-fit``;
+    ``mode`` is one of ``GPU``/``GPU+CPU``/``CPU``/``-``.
+    """
 
-    Returns:
-        A 3-tuple ``(fit_markup, mode_markup, resource_label)`` — all Rich markup
-        strings suitable for direct use in Textual widgets.
+    level: str
+    mode: str
+    resource: str
+
+
+def fit_assessment(size_gb, specs) -> FitAssessment:
+    """Assess whether a model of *size_gb* fits the hardware in *specs* (plain values).
+
+    Missing spec keys are treated as zero/unknown hardware (the
+    ``specs_for_search`` placeholder semantics), yielding ``no-fit``
+    instead of raising for partial spec dicts.
     """
     buffer = 1.0  # Reduced from 1.5GB for more accurate fit
     req = size_gb + buffer
-    if specs["has_gpu"] and specs["vram_free"] >= req:
-        return "[bold green]Perfect[/bold green]", "[green]GPU[/green]", "VRAM"
-    if specs["has_gpu"] and (specs["vram_free"] + specs["ram_free"]) >= req:
-        return (
-            "[bold yellow]Partial[/bold yellow]",
-            "[yellow]GPU+CPU[/yellow]",
-            "VRAM+RAM",
-        )
-    if specs["ram_free"] >= req:
-        return "[bold yellow]Slow[/bold yellow]", "[yellow]CPU[/yellow]", "RAM"
-    return "[bold red]No Fit[/bold red]", "[red]-[/red]", "Insufficient"
+    has_gpu = bool(specs.get("has_gpu"))
+    vram_free = float(specs.get("vram_free") or 0.0)
+    ram_free = float(specs.get("ram_free") or 0.0)
+    if has_gpu and vram_free >= req:
+        return FitAssessment("perfect", "GPU", "VRAM")
+    if has_gpu and (vram_free + ram_free) >= req:
+        return FitAssessment("partial", "GPU+CPU", "VRAM+RAM")
+    if ram_free >= req:
+        return FitAssessment("slow", "CPU", "RAM")
+    return FitAssessment("no-fit", "-", "Insufficient")
+
+
+_FIT_MARKUP = {
+    "perfect": ("[bold green]Perfect[/bold green]", "[green]GPU[/green]"),
+    "partial": ("[bold yellow]Partial[/bold yellow]", "[yellow]GPU+CPU[/yellow]"),
+    "slow": ("[bold yellow]Slow[/bold yellow]", "[yellow]CPU[/yellow]"),
+    "no-fit": ("[bold red]No Fit[/bold red]", "[red]-[/red]"),
+}
+
+
+def calculate_fit(size_gb, specs):
+    """Estimate whether a model of *size_gb* fits in the available hardware.
+
+    Returns:
+        A 3-tuple ``(fit_markup, mode_markup, resource_label)`` — Rich markup
+        kept for existing display callers. New code should prefer the plain
+        :func:`fit_assessment` values and render markup at the surface.
+    """
+    assessment = fit_assessment(size_gb, specs)
+    fit_markup, mode_markup = _FIT_MARKUP[assessment.level]
+    return fit_markup, mode_markup, assessment.resource
 
 
 def estimate_model_size_gb(model_name):

@@ -20,6 +20,7 @@ from ai_model_explorer.core.utils import (
     determine_use_case_key,
     estimate_model_size_gb,
     extract_params,
+    fit_assessment,
     infer_quant_from_name,
     parse_retry_after_seconds,
 )
@@ -500,6 +501,8 @@ def search_ollama_models(
 
                 fit_str, mode_str, _ = calculate_fit(size_gb, specs)
 
+                assessment = fit_assessment(size_gb, specs)
+
                 result_dict = {
                     "inst": inst,
                     "source": "Ollama",
@@ -519,6 +522,8 @@ def search_ollama_models(
                     "size_source": size_source,
                     "mode": mode_str,
                     "fit": fit_str,
+                    "fit_level": assessment.level,
+                    "mode_label": assessment.mode,
                     "size": (f"{size_gb:.1f} GB" if size_source == "exact" else f"~{size_gb:.1f} GB"),
                     "_size_gb": size_gb,
                 }
