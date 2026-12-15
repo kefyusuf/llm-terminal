@@ -192,8 +192,14 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install lock tooling
+        run: python -m pip install "pip-tools==7.7.0"
+
       - name: Check agent context files
         run: python scripts/dev.py context-check
+
+      - name: Check lock freshness
+        run: python scripts/dev.py lock --check
 
   smoke:
     strategy:
