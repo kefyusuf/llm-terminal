@@ -23,8 +23,10 @@ class ModelResult(TypedDict, total=False):
     use_case_key: str  # Plain use-case key (e.g. "coding", "chat", "vision")
     score: str  # Popularity score markup
     quant: str  # Quantisation level (e.g. "Q4_K_M", "GGUF")
-    mode: str  # Inference mode markup (e.g. "[green]GPU[/green]")
-    fit: str  # Hardware-fit label markup
+    mode: str  # Legacy inference-mode markup (e.g. "[green]GPU[/green]"); prefer mode_label
+    mode_label: str  # Plain inference mode: "GPU", "GPU+CPU", "CPU", or "-"
+    fit: str  # Legacy hardware-fit markup; prefer fit_level
+    fit_level: str  # Plain fit level: "perfect", "partial", "slow", or "no-fit"
     size: str  # Human-readable model size (e.g. "4.8 GB")
     size_source: str  # How size was obtained: "exact" or "estimated"
 

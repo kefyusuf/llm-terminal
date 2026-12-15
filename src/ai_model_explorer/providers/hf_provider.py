@@ -16,6 +16,7 @@ from ai_model_explorer.core.utils import (
     determine_use_case_key,
     estimate_model_size_gb,
     extract_params,
+    fit_assessment,
     format_likes,
     infer_quant_from_name,
     parse_retry_after_seconds,
@@ -406,6 +407,8 @@ def search_hf_models(
                 quant = quant_from_gguf_filename(target)
 
             fit_str, mode_str, _ = calculate_fit(size, specs)
+
+            assessment = fit_assessment(size, specs)
             result_dict = {
                 "inst": "[grey37]-[/grey37]"
                 if hf_lists_installed
@@ -430,6 +433,8 @@ def search_hf_models(
                 "size_source": "estimated",
                 "mode": mode_str,
                 "fit": fit_str,
+                "fit_level": assessment.level,
+                "mode_label": assessment.mode,
                 "size": f"~{size:.1f} GB",
                 "_size_gb": size,
             }
@@ -452,10 +457,13 @@ def search_hf_models(
 def _apply_exact_size(model, size_gb, specs):
     """Record an exact file size and the fit and mode that follow from it."""
     fit_str, mode_str, _ = calculate_fit(size_gb, specs)
+    assessment = fit_assessment(size_gb, specs)
     model["size"] = f"{size_gb:.1f} GB"
     model["_size_gb"] = size_gb
     model["fit"] = fit_str
+    model["fit_level"] = assessment.level
     model["mode"] = mode_str
+    model["mode_label"] = assessment.mode
     model["size_source"] = "exact"
 
 

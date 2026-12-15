@@ -19,6 +19,7 @@ from ai_model_explorer.core.utils import (
     determine_use_case_key,
     estimate_model_size_gb,
     extract_params,
+    fit_assessment,
     infer_quant_from_name,
 )
 from ai_model_explorer.providers import BaseProvider
@@ -113,6 +114,8 @@ class MLXProvider(BaseProvider):
 
                 fit_str, mode_str, _ = calculate_fit(size_gb, specs)
 
+                assessment = fit_assessment(size_gb, specs)
+
                 result = {
                     "inst": "[green]✔[/green]",
                     "source": "MLX",
@@ -134,6 +137,8 @@ class MLXProvider(BaseProvider):
                     else "estimated",
                     "mode": mode_str,
                     "fit": fit_str,
+                    "fit_level": assessment.level,
+                    "mode_label": assessment.mode,
                     "size": f"{size_gb:.1f} GB"
                     if size_gb != estimate_model_size_gb(name)
                     else f"~{size_gb:.1f} GB",

@@ -51,3 +51,20 @@ def test_calculate_fit_no_fit_when_memory_low():
     fit, _mode, resource = utils.calculate_fit(8.0, specs)
     assert "No Fit" in fit
     assert resource == "Insufficient"
+
+
+def test_fit_assessment_returns_plain_values():
+    gpu_specs = {"has_gpu": True, "vram_free": 12.0, "ram_free": 16.0}
+    assert utils.fit_assessment(7.0, gpu_specs) == utils.FitAssessment("perfect", "GPU", "VRAM")
+
+    partial_specs = {"has_gpu": True, "vram_free": 2.0, "ram_free": 16.0}
+    assert utils.fit_assessment(7.0, partial_specs).level == "partial"
+    assert utils.fit_assessment(7.0, partial_specs).mode == "GPU+CPU"
+
+    cpu_specs = {"has_gpu": False, "vram_free": 0.0, "ram_free": 16.0}
+    assert utils.fit_assessment(7.0, cpu_specs) == utils.FitAssessment("slow", "CPU", "RAM")
+
+    low_specs = {"has_gpu": False, "vram_free": 0.0, "ram_free": 2.0}
+    assert utils.fit_assessment(7.0, low_specs).level == "no-fit"
+    # Plain values carry no Rich markup.
+    assert "[" not in utils.fit_assessment(7.0, gpu_specs).level
