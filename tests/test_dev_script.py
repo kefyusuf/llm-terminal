@@ -189,7 +189,7 @@ def test_bootstrap_recreates_venv_when_python_minor_changes(tmp_path, monkeypatc
 
 def test_lock_check_fails_when_generated_lock_missing(tmp_path, monkeypatch):
     dev = _load_dev_module()
-    (tmp_path / "requirements.in").write_text("click>=8\n", encoding="utf-8")
+    (tmp_path / "pyproject.toml").write_text('[project]\ndependencies = ["click>=8"]\n', encoding="utf-8")
     (tmp_path / "requirements-dev.in").write_text("-r requirements.in\npytest>=8\n", encoding="utf-8")
     (tmp_path / "requirements-windows.txt").write_text("click==8.3.3\n", encoding="utf-8")
 
@@ -249,7 +249,7 @@ def test_lock_regeneration_rejects_non_canonical_python(tmp_path, monkeypatch):
 
 def test_lock_check_copies_existing_outputs_before_compile(tmp_path, monkeypatch):
     dev = _load_dev_module()
-    (tmp_path / "requirements.in").write_text("click>=8\n", encoding="utf-8")
+    (tmp_path / "pyproject.toml").write_text('[project]\ndependencies = ["click>=8"]\n', encoding="utf-8")
     (tmp_path / "requirements-dev.in").write_text("-r requirements.in\npytest>=8\n", encoding="utf-8")
     (tmp_path / "requirements-windows.txt").write_text("click==8.3.3\n", encoding="utf-8")
     (tmp_path / "requirements-dev-windows.txt").write_text("pytest==8.4.2\n", encoding="utf-8")
@@ -495,3 +495,20 @@ def test_live_subcommand_is_registered():
     parser = dev.build_parser()
     args = parser.parse_args(["live"])
     assert args.command == "live"
+
+
+def test_generated_runtime_requirements_come_from_pyproject(tmp_path):
+    dev = _load_dev_module()
+    (tmp_path / "pyproject.toml").write_text(
+        '[project]\ndependencies = ["click>=8", "filelock>=4.3,<5.0; python_version >= \'3.11\'"]\n',
+        encoding="utf-8",
+    )
+    target = tmp_path / "requirements" / "requirements.in"
+    target.parent.mkdir()
+    dev._write_generated_runtime_requirements(tmp_path, target)
+    lines = [
+        line
+        for line in target.read_text(encoding="utf-8").splitlines()
+        if line and not line.startswith("#")
+    ]
+    assert lines == ["click>=8", "filelock>=4.3,<5.0; python_version >= '3.11'"]
