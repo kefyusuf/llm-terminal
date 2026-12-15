@@ -304,7 +304,7 @@ class SearchController:
             providers=providers,
             page=page,
             page_size=page_size,
-            hf_token=config.settings.hf_token,
+            hf_token=config.resolved_hf_token(),
             ollama_page_size=config.settings.ollama_search_limit,
         )
         if outcome.cancelled or search_id != self.state.active_id:

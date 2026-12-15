@@ -514,7 +514,7 @@ def enrich_hf_model_details(model, specs, model_info_cache):
     try:
         import config
 
-        api = HfApi(token=config.settings.hf_token)
+        api = HfApi(token=config.resolved_hf_token())
         info = api.model_info(repo_id, files_metadata=True, timeout=10, revision=selected_revision)
         if selected_revision and str(getattr(info, "sha", "")).lower() != selected_revision.lower():
             model["metadata_fetch_status"] = "failed"

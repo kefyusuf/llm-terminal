@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Literal
 
 from platformdirs import user_data_path
-from pydantic import AliasChoices, Field, field_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from core.endpoint_url import validate_http_base_url
@@ -70,7 +70,7 @@ class Settings(BaseSettings):
     # HuggingFace settings
     hf_search_limit: int = 15
     hf_search_max_pages: int = 10
-    hf_token: str | None = Field(
+    hf_token: SecretStr | None = Field(
         default=None,
         validation_alias=AliasChoices("AIMODEL_HF_TOKEN", "HF_TOKEN"),
     )
@@ -103,3 +103,18 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+
+
+def resolved_hf_token(settings_obj: "Settings | None" = None) -> str | None:
+    """Return the configured HF token as plain text, or None (#187).
+
+    Accepts the SecretStr stored by Settings as well as plain strings
+    (tests monkeypatch plain values). Empty tokens resolve to None so
+    callers can use simple truthiness checks.
+    """
+    source = settings if settings_obj is None else settings_obj
+    token = getattr(source, "hf_token", None)
+    if token is None:
+        return None
+    value = token.get_secret_value() if isinstance(token, SecretStr) else str(token)
+    return value or None

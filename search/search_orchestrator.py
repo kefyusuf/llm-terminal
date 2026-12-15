@@ -8,8 +8,8 @@ stopped early when cancelled" concern. The previous shape was a
 - a nested ``ThreadPoolExecutor`` for parallel provider fan-out
 - 5 ``call_from_thread`` UI handoffs for progress
 - cross-thread cancellation via ``self.active_search_id``
-- direct reads of ``config.settings.ollama_search_limit`` and
-  ``config.settings.hf_token``
+- direct reads of ``config.settings.ollama_search_limit`` and the
+  resolved HF token (``config.resolved_hf_token()``)
 - a 3-way result split (Ollama / HF / extra) merged at the end
 - cache writeback and pagination state writes
 

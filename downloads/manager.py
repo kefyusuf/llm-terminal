@@ -12,6 +12,7 @@ from filelock import FileLock
 from filelock import Timeout as FileLockTimeout
 
 import config
+from core.logging_ import redact_secrets
 from downloads.backends import DownloadCancelled, download
 from downloads.download_manager import download_target_id
 from downloads.store import DownloadStore
@@ -160,7 +161,7 @@ class DownloadManager:
         except DownloadCancelled:
             status, detail = "cancelled", "Canceled"
         except Exception as exc:
-            status, detail = "failed", str(exc)[:500]
+            status, detail = "failed", redact_secrets(str(exc))[:500]
         with self._lock:
             if self._closed:
                 status, detail = "interrupted", "App exited; download can be resumed"
