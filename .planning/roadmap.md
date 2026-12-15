@@ -1,6 +1,6 @@
 # AI Model Explorer — Active Roadmap
 
-**Baseline revision:** `43ba9d8f2b231a8dfa6fd6dd735d6fc923894d15` (#252)
+**Baseline revision:** `1c45b95` (#253)
 **Status:** personal tool; work tracked as GitHub issues, merged step by step
 
 This file is the human-owned roadmap. Active work is the open-issue list
@@ -11,11 +11,7 @@ merges so completed work never reads as an active TODO
 
 ## Active work
 
-| Issue | Next step |
-|---|---|
-| #194 | Decide whether the TUI streaming orchestrator should delegate to `src/ai_model_explorer/search/search_service.py` (CLI/REST already do) or keep the documented two-layer split; legacy markup fields remain for compatibility |
-
-No other tracked issues are open. New work starts as a GitHub issue with
+No tracked issues are open. New work starts as a GitHub issue with
 acceptance criteria, then lands as small PRs with exact-head CI evidence.
 
 ## Delivery principles
@@ -45,3 +41,4 @@ Implemented and verified; do not re-open as generic tasks:
 - Agent context: `AGENTS.md` entry point (#217), continuation split (#220), generated codebase context with meta-prompt (#219), `context-check` CI gate (#218).
 - Single-namespace src layout `src/ai_model_explorer` with `ai-model-explorer-api` script (#248); pyproject-sourced dependency locks with drift gate (#249).
 - Dependency majors: rich 15 (#215), psutil 7 (#241), nvidia-ml-py 13 (#242), huggingface_hub 2.x (#243, #244), textual 8.2.8 (#246).
+- Architecture (#194): shared search service for CLI/REST with logging wired and redacted; all providers on BaseProvider; plain fit fields with markup confined to the app layer; orchestrator/provider search functions decomposed. The TUI keeps its streaming orchestrator by design (progress callbacks + mid-flight cancellation differ from the sequential service).

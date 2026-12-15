@@ -6,7 +6,7 @@ default); do not reconstruct it here.
 
 ## Baseline
 
-- Main revision: `43ba9d8f2b231a8dfa6fd6dd735d6fc923894d15` (#252)
+- Main revision: `1c45b95` (#253)
 - Date: 2026-12-15
 
 ## House rules
@@ -21,17 +21,12 @@ default); do not reconstruct it here.
 
 ## Open work
 
-- #194 (final judgment call): unify the TUI streaming orchestrator
-  behind `src/ai_model_explorer/search/search_service.py`, or accept the documented
-  two-layer split (orchestrator for TUI streaming/cancellation,
-  service for CLI/REST). Everything else from the December audits is
-  merged: #187, #188, #189, #191, #192, #193, #197, #198, #200,
-  #217–#220 are closed.
+None. All December-audit issues (#187–#200, #217–#220) are closed;
+#194 closed with the two-layer search split documented as accepted
+(sequential `src/ai_model_explorer/search/search_service.py` for
+CLI/REST, streaming `SearchOrchestrator` for the TUI).
 
-Recently completed: #238–#252 (logging/server cleanup, BaseProvider
-unification, shared search service, Rich decoupling, search
-decomposition, SecretStr hygiene, psutil/nvidia/hf/textual bumps,
-src layout, single-source locks), `v1.0.1` tagged.
+Recently completed: #238–#253 (everything above), `v1.0.1` tagged.
 
 ## Known gates
 
@@ -48,5 +43,5 @@ src layout, single-source locks), `v1.0.1` tagged.
 
 ## Next step
 
-Decide the #194 TUI-unification question (implement behind callbacks,
-or record the split as accepted and close), then refresh this file.
+None queued. Pick the next issue-sized item and refresh this file
+when it lands.
