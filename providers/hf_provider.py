@@ -20,6 +20,7 @@ from core.utils import (
     infer_quant_from_name,
     parse_retry_after_seconds,
 )
+from providers import BaseProvider
 from providers.base import SearchResult
 from providers.capabilities import get_provider_capabilities
 
@@ -34,7 +35,7 @@ _HF_RETRY_AFTER_MAX_SECONDS = 30.0
 _HF_LIST_TIMEOUT_SECONDS = 30.0
 
 
-class HuggingFaceProvider:
+class HuggingFaceProvider(BaseProvider):
     """Class adapter wrapping the module-level :func:`search_hf_models`.
 
     The free function is preserved for backward compatibility; the

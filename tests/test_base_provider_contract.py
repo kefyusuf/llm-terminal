@@ -16,7 +16,7 @@ from unittest.mock import patch
 
 import pytest
 
-from providers import get_all_provider_classes
+from providers import BaseProvider, get_all_provider_classes
 from providers.base import SearchResult
 
 PROVIDER_CLASSES = get_all_provider_classes()
@@ -78,6 +78,12 @@ def test_every_provider_search_returns_search_result(provider_cls):
     assert hasattr(provider_cls, "list_installed")
     assert provider_cls.slug
     assert provider_cls.display_name
+
+
+@pytest.mark.parametrize("provider_cls", PROVIDER_CLASSES)
+def test_every_provider_inherits_base_provider(provider_cls):
+    """All five providers (incl. HF/Ollama adapters) honor the ABC contract (#194)."""
+    assert issubclass(provider_cls, BaseProvider)
 
 
 @pytest.mark.parametrize("provider_cls", PROVIDER_CLASSES)

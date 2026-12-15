@@ -24,6 +24,7 @@ from core.utils import (
     parse_retry_after_seconds,
 )
 from downloads.download_lifecycle import is_valid_ollama_model_name
+from providers import BaseProvider
 from providers.base import SearchResult
 
 # Registry HTML pages are scraped, not trusted: cap how much of a response
@@ -59,7 +60,7 @@ def _bounded_response_text(response) -> str:
     return text[:_OLLAMA_HTML_MAX_BYTES]
 
 
-class OllamaProvider:
+class OllamaProvider(BaseProvider):
     """Class adapter wrapping the module-level :func:`search_ollama_models`.
 
     Holds the local-models set so it can be passed into
