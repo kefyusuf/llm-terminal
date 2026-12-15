@@ -13,7 +13,11 @@ from filelock import Timeout as FileLockTimeout
 
 from ai_model_explorer import config
 from ai_model_explorer.core.logging_ import redact_secrets
-from ai_model_explorer.downloads.backends import DownloadCancelled, download
+from ai_model_explorer.downloads.backends import (
+    DownloadCancelled,
+    close_active_ollama_sessions,
+    download,
+)
 from ai_model_explorer.downloads.download_manager import download_target_id
 from ai_model_explorer.downloads.store import DownloadStore
 
@@ -62,30 +66,39 @@ class DownloadManager:
         )
 
     def create_job(self, model):
+        # The store has its own lock and dedupes active targets, so the
+        # upsert/preflight walk must not hold the manager lock (#188).
         with self._lock:
             if self._closed:
                 raise RuntimeError("Download manager is shut down")
-            target = download_target_id(model)
+            already_queued = download_target_id(model) in self._jobs
+        if already_queued:
+            return {"job": self.store.get_job_by_target(download_target_id(model)), "queued": False}
+        job, queued = self.store.upsert_job(model, models_dir=self.models_dir)
+        if not queued:
+            return {"job": job, "queued": False}
+        with self._lock:
+            if self._closed:
+                raise RuntimeError("Download manager is shut down")
+            target = job["target_id"]
             if target in self._jobs:
-                return {"job": self.store.get_job_by_target(target), "queued": False}
-            job, queued = self.store.upsert_job(model, models_dir=self.models_dir)
-            if queued:
-                target = job["target_id"]
-                cancel = threading.Event()
-                self._jobs[target] = cancel
-                self._executor.submit(self._run, target, cancel)
-            return {"job": job, "queued": queued}
+                return {"job": job, "queued": False}
+            cancel = threading.Event()
+            self._jobs[target] = cancel
+            self._executor.submit(self._run, target, cancel)
+        return {"job": job, "queued": True}
 
     def list_jobs(self, limit=50):
+        jobs = self.store.list_jobs(limit=limit)
         with self._lock:
-            jobs = self.store.list_jobs(limit=limit)
-            for job in jobs:
-                job.update(self._progress.get(job["target_id"], {}))
-            return jobs
+            progress = {key: dict(value) for key, value in self._progress.items()}
+        for job in jobs:
+            job.update(progress.get(job["target_id"], {}))
+        return jobs
 
     def preview_job(self, model):
-        with self._lock:
-            return self.store.plan_job(model, self.models_dir)
+        # plan_job opens its own connection/lock; no manager state involved.
+        return self.store.plan_job(model, self.models_dir)
 
     def cancel_job(self, target_id):
         with self._lock:
@@ -148,12 +161,17 @@ class DownloadManager:
         def report(detail, progress=""):
             nonlocal last_persisted
             with self._lock:
-                if not cancel.is_set():
-                    self._progress[target] = {"detail": detail, "progress": progress}
-                    now = time.monotonic()
-                    if now - last_persisted >= 0.25:
-                        self.store.update_job(target, detail=detail, progress=progress)
-                        last_persisted = now
+                if cancel.is_set():
+                    return
+                self._progress[target] = {"detail": detail, "progress": progress}
+                now = time.monotonic()
+                should_persist = now - last_persisted >= 0.25
+                if should_persist:
+                    last_persisted = now
+            # Persist outside the manager lock: SQLite I/O must not block
+            # queue mutations from other threads (#188).
+            if should_persist:
+                self.store.update_job(target, detail=detail, progress=progress)
 
         status, detail = "completed", "Download complete"
         try:
@@ -192,6 +210,8 @@ class DownloadManager:
             self._closed = True
             for event in self._jobs.values():
                 event.set()
+        # Abort blocked Ollama streams instead of waiting out read timeouts.
+        close_active_ollama_sessions()
         self._executor.shutdown(wait=True)
         if self._owns_db:
             self._ownership_lock.release()
