@@ -6,7 +6,7 @@ default); do not reconstruct it here.
 
 ## Baseline
 
-- Main revision: `cfc1c04cd481d5c5eb7df083058444ffcef63680` (#219)
+- Main revision: `43ba9d8f2b231a8dfa6fd6dd735d6fc923894d15` (#252)
 - Date: 2026-12-15
 
 ## House rules
@@ -21,35 +21,32 @@ default); do not reconstruct it here.
 
 ## Open work
 
-- #218 (this change): `context-check` dead-path/staleness gate in CI.
-  Next after it: #188(a) SQLite hygiene.
-- #187 secret hygiene follow-up (`SecretStr` + redaction).
-- #188 concurrency residuals (SQLite WAL/timeouts, manager cleanup,
-  cache/session locking, multi-instance recovery guard).
-- #191 TUI residuals (UI-thread I/O, worker flags, theme startup,
-  accessibility).
-- #194 architecture residuals (shared search service for CLI/REST,
-  `BaseProvider` unification, Rich decoupling, logging wiring).
-- #193 packaging (`ai-model-explorer-api` script, then src layout).
-- #197 remaining major migrations (psutil, nvidia-ml-py,
-  huggingface_hub, textual last; rich done).
+- #194 (final judgment call): unify the TUI streaming orchestrator
+  behind `search/search_service.py`, or accept the documented
+  two-layer split (orchestrator for TUI streaming/cancellation,
+  service for CLI/REST). Everything else from the December audits is
+  merged: #187, #188, #189, #191, #192, #193, #197, #198, #200,
+  #217–#220 are closed.
 
-Recently completed: #189/#192/#198/#200/#217/#219/#220 closed,
-#222/#224/#225/#228 merged, `v1.0.1` tagged, pip majors #211–#215
-merged with natively regenerated locks (#216/#223 closed superseded).
+Recently completed: #238–#252 (logging/server cleanup, BaseProvider
+unification, shared search service, Rich decoupling, search
+decomposition, SecretStr hygiene, psutil/nvidia/hf/textual bumps,
+src layout, single-source locks), `v1.0.1` tagged.
 
 ## Known gates
 
 - Dependency locks are generated natively per OS (`scripts/dev.py lock`,
-  Python 3.12): Linux locks are hash-pinned, Windows locks are plain
-  pip-compile output. Dependabot's generated locks are not mergeable
-  as-is (marker-split `filelock` pin is dropped).
+  Python 3.12) from `pyproject.toml` (single source; committed
+  `requirements/requirements.in` is generated and drift-checked):
+  Linux locks are hash-pinned, Windows locks are plain pip-compile
+  output. Dependabot's generated locks are not mergeable as-is
+  (marker-split `filelock` pin is dropped).
 - Local verify must run with color env vars cleared
   (`FORCE_COLOR` unset), otherwise CLI output tests see ANSI codes.
-- Merge evidence: exact-head CI (verify/smoke/coverage/typecheck/audit)
-  plus Package installation matrix for packaging changes.
+- Merge evidence: exact-head CI (verify/smoke/coverage/typecheck/audit/
+  context/Package) plus Package installation matrix for packaging changes.
 
 ## Next step
 
-After #218 merges, implement #188(a): WAL + `busy_timeout` in both
-SQLite stores and fetch-inside-lock in `src/ai_model_explorer/core/cache_db.py`.
+Decide the #194 TUI-unification question (implement behind callbacks,
+or record the split as accepted and close), then refresh this file.

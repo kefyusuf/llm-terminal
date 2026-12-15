@@ -1,9 +1,9 @@
 ---
 generated: true
-generated_from: dd7e3bf914b210149e50c023fc48ade5b2ee2876
+generated_from: 43ba9d8f2b231a8dfa6fd6dd735d6fc923894d15
 generated_at: 2026-12-15
 generator: .agents/prompts/refresh-context.md@v1
-sources: [pyproject.toml, main.py, cli.py, api_server.py, tui_app.py, search/search_orchestrator.py, providers/base.py, downloads/manager.py, config.py]
+sources: [pyproject.toml, src/ai_model_explorer/main.py, src/ai_model_explorer/cli.py, src/ai_model_explorer/api_server.py, src/ai_model_explorer/tui_app.py, src/ai_model_explorer/search/search_orchestrator.py, src/ai_model_explorer/search/search_service.py, src/ai_model_explorer/providers/base.py, src/ai_model_explorer/downloads/manager.py, src/ai_model_explorer/config.py]
 ---
 
 # Architecture
@@ -29,8 +29,11 @@ a localhost REST API.
 1. The TUI calls `src/ai_model_explorer/search/search_orchestrator.SearchOrchestrator`, which fans
    out to providers concurrently (bounded workers), groups results
    deterministically, and preserves partial failures as structured errors.
-   The CLI and REST API call the provider search functions directly
-   (known gap, #194).
+   The CLI and REST API delegate to the shared sequential service
+   `src/ai_model_explorer/search/search_service.search_models` (provider
+   dispatch, use-case/min-fit filters, score sorting, structured-error
+   forwarding); the TUI orchestrator is retained for progress streaming
+   and cancellation.
 2. Each provider returns a `src/ai_model_explorer/providers/base.SearchResult` (results, legacy
    error strings, additive `structured_errors`, `has_more_pages`).
    `src/ai_model_explorer/providers/capabilities.py` declares per-provider capabilities
