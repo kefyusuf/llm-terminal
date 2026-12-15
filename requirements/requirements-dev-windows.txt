@@ -60,7 +60,7 @@ mypy==2.4.1
     # via -r requirements/requirements-dev.in
 mypy-extensions==1.1.0
     # via mypy
-nvidia-ml-py==12.575.51
+nvidia-ml-py==13.620.70
     # via -r requirements/requirements.in
 packaging==26.2
     # via

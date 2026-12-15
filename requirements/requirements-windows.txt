@@ -42,7 +42,7 @@ mdit-py-plugins==0.6.0
     # via markdown-it-py
 mdurl==0.1.2
     # via markdown-it-py
-nvidia-ml-py==12.575.51
+nvidia-ml-py==13.620.70
     # via -r requirements/requirements.in
 packaging==26.2
     # via huggingface-hub

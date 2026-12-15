@@ -2,7 +2,7 @@
 # Edit this file, not requirements.txt.
 huggingface_hub>=0.27,<1.0
 psutil>=5.9,<8.0
-nvidia-ml-py>=12.560,<13.0
+nvidia-ml-py>=12.560,<14.0
 requests>=2.32,<3.0
 beautifulsoup4>=4.12,<5.0
 rich>=15.0.0,<16.0
