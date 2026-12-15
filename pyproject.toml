@@ -13,7 +13,7 @@ license-files = ["LICENSE"]
 dependencies = [
     "huggingface_hub>=0.27,<1.0",
     "psutil>=5.9,<8.0",
-    "nvidia-ml-py>=12.560,<13.0",
+    "nvidia-ml-py>=12.560,<14.0",
     "requests>=2.32,<3.0",
     "urllib3>=2.0,<3.0",
     # filelock 4.3+ fixes known CVEs but needs Python 3.11+; 3.10 gets the newest release that supports it.
