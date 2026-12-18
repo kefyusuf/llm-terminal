@@ -144,6 +144,8 @@ process in `docs/maintenance.md`.
 
 ### Security
 
+- Raised vulnerable pins in the Windows runtime and dev locks to their first patched releases (certifi 2026.10.18, fsspec 2026.6.0, httpx2/httpcore2 2.12.0, idna 3.18, pydantic-settings 2.14.2, soupsieve 4.0, urllib3 2.8.0); the Linux locks already carried patched versions.
+
 - Acquire exclusive download-database ownership and bind the HTTP socket before recovery or worker startup; preserve live jobs when a second normal/smoke process starts and retain ownership through worker cleanup.
 
 - Bound HF detail requests to the selected commit and a 10-second request timeout, used configured credentials, rejected mismatched metadata and reported cached/unavailable detail state without exposing exception text.
