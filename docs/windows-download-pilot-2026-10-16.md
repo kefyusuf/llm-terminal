@@ -45,7 +45,7 @@ wire bytes and a throughput target were not measured.
 The earlier PR #172 input completed the transfer but left stale active-download
 feedback and a clipped table. PR #173 fixed those blockers. Asked whether the
 Download column was visible and the active message cleared after completion,
-the participant replied: “İkisi de düzeldi” (both issues resolved).
+the participant replied that both issues were resolved (reply translated from Turkish).
 
 The retest used a fresh, separate history and destination, rather than changing
 the earlier participant database or replacing its runtime while active. The
