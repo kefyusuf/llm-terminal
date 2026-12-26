@@ -52,6 +52,10 @@ since each file's `generated_from` revision.
 
 ## Rules
 
+- Project artifacts are English for an international audience: code, comments,
+  UI/CLI strings, error messages, docs, file names, and commit messages. Only
+  direct chat with the maintainer may be Turkish; nothing shipped or published
+  in the repository should require Turkish to read.
 - Agents update `.planning/continuation.md` at the end of a task and append
   narrative history only to the current month's file under
   `.planning/archive/`.
