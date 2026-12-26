@@ -26,6 +26,21 @@ SPECS = {
     "has_gpu": True,
 }
 
+# Worker startup on loaded CI runners can exceed a sub-second polling budget;
+# wait for conditions with a generous deadline instead (#263). The deadline is
+# an upper bound, not a speed assertion: every post-wait assertion is unchanged.
+STARTUP_TIMEOUT = 10.0
+
+
+async def wait_until(predicate, *, timeout=STARTUP_TIMEOUT, interval=0.01):
+    """Poll *predicate* until true; raise TimeoutError if *timeout* elapses."""
+
+    async def poll():
+        while not predicate():
+            await asyncio.sleep(interval)
+
+    await asyncio.wait_for(poll(), timeout=timeout)
+
 
 def configure(monkeypatch, cached=None):
     monkeypatch.delenv("AIMODEL_SMOKE", raising=False)
@@ -52,7 +67,9 @@ def test_hardware_probe_leaves_mounted_input_and_cached_header_usable(monkeypatc
         def __init__(self):
             assert threading.get_ident() != ui_thread, "hardware constructed on UI thread"
             entered.set()
-            release.wait(10)
+            # Outlast a slow startup plus the test body so the "Detecting
+            # hardware"/"checking" header assertions cannot race the probe.
+            release.wait(30)
 
         def get_specs(self):
             return SPECS.copy()
@@ -76,11 +93,7 @@ def test_hardware_probe_leaves_mounted_input_and_cached_header_usable(monkeypatc
         monkeypatch.setattr(app.search.hf_provider, "search", search)
         async with app.run_test(size=(120, 40)) as pilot:
             try:
-                for _ in range(40):
-                    if entered.is_set():
-                        break
-                    await asyncio.sleep(0.01)
-                assert entered.is_set()
+                await wait_until(entered.is_set)
                 header = app.query_one(SystemInfoWidget)
                 if cached:
                     assert "Cached CPU" in str(header.render())
@@ -96,22 +109,18 @@ def test_hardware_probe_leaves_mounted_input_and_cached_header_usable(monkeypatc
                 app.query_one("#provider-select", Select).value = "Hugging Face"
                 await pilot.pause()
                 await pilot.press("enter")
-                for _ in range(120):
-                    if app.state.counter == 1:
-                        break
-                    await asyncio.sleep(0.025)
+                await wait_until(lambda: app.state.counter == 1)
                 assert app.state.counter == 1
                 assert app.query_one("#results-table", DataTable).loading
                 release.set()
-                for _ in range(120):
-                    if (
+                await wait_until(
+                    lambda: (
                         app.status.latest_specs == SPECS
                         and app.status.ollama_running
                         and searches
                         and not app.query_one("#results-table", DataTable).loading
-                    ):
-                        break
-                    await asyncio.sleep(0.025)
+                    )
+                )
                 assert app.status.latest_specs == SPECS
                 assert app.status.ollama_running is True
                 assert searches == [("x", SPECS)]
@@ -137,14 +146,14 @@ def test_concurrent_workers_reuse_one_hardware_initialization(monkeypatch):
         def __init__(self):
             attempts.append(True)
             entered.set()
-            release.wait(5)
+            release.wait(30)
 
     monkeypatch.setattr("ai_model_explorer.app.status_bar.HardwareMonitor", SlowMonitor)
     app = AIModelViewer()
     try:
         with ThreadPoolExecutor(max_workers=2) as pool:
             first = pool.submit(app.status.hardware_monitor)
-            assert entered.wait(1)
+            assert entered.wait(STARTUP_TIMEOUT)
             second = pool.submit(app.status.hardware_monitor)
             # Both concurrent consumers must remain pending until detection completes.
             threading.Event().wait(0.1)
