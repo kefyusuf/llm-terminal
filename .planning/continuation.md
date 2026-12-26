@@ -6,7 +6,7 @@ default); do not reconstruct it here.
 
 ## Baseline
 
-- Main revision: `c24a3870b43ee55db2286a4eec13bd1a3fb2a3d5` (#269)
+- Main revision: `cb15c8ff16aaca1029517407d9d0257e53585884` (#272)
 - Date: 2026-12-27
 
 ## House rules
@@ -26,8 +26,8 @@ competitive analysis found the speed formula already matches the traction
 leader; the gap is distribution/corpus/community, so the chosen path is
 accuracy + a measurement-first personal loop, not a flywheel operation.
 Prioritized accuracy backlog (roadmap table): (1) MoE-aware speed — DONE
-(#269); next (2) CPU bandwidth roofline, (3) context/KV-aware fit,
-(4) calibration loop, (5) Windows AMD/Intel detection, (6) quant-aware
+(#269); (2) CPU bandwidth roofline — DONE (#272); next (3) context/KV-aware
+fit, (4) calibration loop, (5) Windows AMD/Intel detection, (6) quant-aware
 recommendation sanity. All December-audit issues (#187–#200, #217–#220)
 remain closed.
 
@@ -57,8 +57,7 @@ content landed via #201–#209).
 
 ## Next step
 
-Backlog item 2: CPU bandwidth roofline — replace the flat 0.18 CPU
-efficiency with a memory-bandwidth-based estimate (needs a DDR-bandwidth
-source: probe or per-CPU lookup). Design the bandwidth source first;
-llmfit's CPU estimates are 2.5–4.4x too pessimistic, so this is the
-highest-value accuracy target after MoE.
+Backlog item 3: context/KV-aware fit — wire the quarantined KV formula
+(`src/ai_model_explorer/core/model_facts.py`) into fit/context for supported
+architectures, so context length affects memory fit instead of "Context"
+being a pure size proxy. Design which architectures/declarations gate it.
