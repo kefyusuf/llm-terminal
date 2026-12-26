@@ -45,7 +45,7 @@ httpcore2==2.18.1
     # via httpx2
 httpx2==2.18.1
     # via huggingface-hub
-huggingface-hub==2.7.0
+huggingface-hub==2.8.0
     # via -r requirements/requirements.in
 idna==3.22
     # via
