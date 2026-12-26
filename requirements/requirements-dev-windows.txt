@@ -130,7 +130,7 @@ rich==15.0.0
     # via
     #   -r requirements/requirements.in
     #   textual
-ruff==0.15.12
+ruff==0.17.8
     # via -r requirements/requirements-dev.in
 soupsieve==4.1.5
     # via beautifulsoup4
