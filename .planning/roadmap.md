@@ -1,6 +1,6 @@
 # AI Model Explorer — Active Roadmap
 
-**Baseline revision:** `1c45b95` (#253)
+**Baseline revision:** `1ed39958b5208cdb8a2cb5d7b196e8b76c130901` (#261)
 **Status:** personal tool; work tracked as GitHub issues, merged step by step
 
 This file is the human-owned roadmap. Active work is the open-issue list
@@ -42,3 +42,4 @@ Implemented and verified; do not re-open as generic tasks:
 - Single-namespace src layout `src/ai_model_explorer` with `ai-model-explorer-api` script (#248); pyproject-sourced dependency locks with drift gate (#249).
 - Dependency majors: rich 15 (#215), psutil 7 (#241), nvidia-ml-py 13 (#242), huggingface_hub 2.x (#243, #244), textual 8.2.8 (#246).
 - Architecture (#194): shared search service for CLI/REST with logging wired and redacted; all providers on BaseProvider; plain fit fields with markup confined to the app layer; orchestrator/provider search functions decomposed. The TUI keeps its streaming orchestrator by design (progress callbacks + mid-flight cancellation differ from the sequential service).
+- Security/dependency round (#256–#261, 2026-12-26): Windows locks regenerated natively to the Linux-proven patched versions (all 38 Dependabot alerts closed), PyYAML 6.0.5 on both platforms (CVE-2026-142207), mypy 2.5.0, ruff 0.17.8, urllib3 2.8.1, huggingface_hub 2.8.0 — every lock change generated per-OS, never hand-edited.

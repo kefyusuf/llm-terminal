@@ -6,8 +6,8 @@ default); do not reconstruct it here.
 
 ## Baseline
 
-- Main revision: `1c45b95` (#253)
-- Date: 2026-12-15
+- Main revision: `1ed39958b5208cdb8a2cb5d7b196e8b76c130901` (#261)
+- Date: 2026-12-26
 
 ## House rules
 
@@ -26,7 +26,12 @@ None. All December-audit issues (#187–#200, #217–#220) are closed;
 (sequential `src/ai_model_explorer/search/search_service.py` for
 CLI/REST, streaming `SearchOrchestrator` for the TUI).
 
-Recently completed: #238–#253 (everything above), `v1.0.1` tagged.
+Recently completed: #238–#253 (December audit round), `v1.0.1` tagged;
+#256–#261 (2026-12-26 security/dependency round): Windows locks
+regenerated natively to the Linux-proven patched versions (all 38
+Dependabot alerts closed), PyYAML 6.0.5 on both platforms
+(CVE-2026-142207), mypy 2.5.0, ruff 0.17.8, urllib3 2.8.1,
+huggingface_hub 2.8.0.
 
 ## Known gates
 
