@@ -330,13 +330,24 @@ def plan(model_name, context, json_output=False, facts_path=None, concurrency=1,
 
     plans = plan_hardware_for_model(model_name, target_context=context)
     metadata_plan = None
+    context_fit = None
     if facts_path:
-        from ai_model_explorer.core.model_facts import memory_scenario, read_model_facts
+        from ai_model_explorer.core.model_facts import (
+            context_aware_fit,
+            memory_scenario,
+            read_model_facts,
+        )
 
         try:
-            metadata_plan = memory_scenario(read_model_facts(facts_path, model_name), requested_context=context,
+            facts = read_model_facts(facts_path, model_name)
+            metadata_plan = memory_scenario(facts, requested_context=context,
                                            concurrency=concurrency, gpu_weight_percent=gpu_weight_percent,
                                            kv_type=kv_type, kv_device=kv_device, overhead_mib=overhead_mib)
+            from ai_model_explorer.core.hardware import HardwareMonitor
+
+            context_fit = context_aware_fit(facts, HardwareMonitor().get_specs(),
+                                            requested_context=context, concurrency=concurrency,
+                                            kv_type=kv_type, overhead_mib=overhead_mib)
         except (OSError, ValueError, TypeError) as exc:
             raise click.ClickException(str(exc)) from exc
     elif (concurrency, gpu_weight_percent, kv_type, kv_device, overhead_mib) != (1, 100, "fp16", "gpu", 256):
@@ -345,7 +356,7 @@ def plan(model_name, context, json_output=False, facts_path=None, concurrency=1,
     if json_output:
         _emit_json({"schema_version": 1, "kind": "hardware_plan", "model_name": model_name,
                     "requested_context": context, "artifact_metadata": None, "plans": plans,
-                    "metadata_plan": metadata_plan,
+                    "metadata_plan": metadata_plan, "context_aware_fit": context_fit,
                     "estimate_provenance": {
                         "kind": "heuristic", "weight_size": "model_name_estimate",
                         "context_overhead": "legacy_context_formula",
@@ -373,6 +384,14 @@ def plan(model_name, context, json_output=False, facts_path=None, concurrency=1,
     console.print(table)
     if metadata_plan:
         console.print(f"Saved metadata scenario: {metadata_plan['status']}; runtime allocation was not measured.")
+    if context_fit:
+        if context_fit["fit"] == "unknown":
+            console.print(f"Context-aware fit: unknown ({context_fit.get('reason')}).")
+        else:
+            console.print(
+                f"Context-aware fit at {context} tokens: {context_fit['fit']} "
+                f"(needs ~{context_fit['required_gb']} GB incl. KV cache; heuristic, not measured)."
+            )
         if metadata_plan["estimated_gpu_bytes"] is not None:
             console.print(f"GPU estimate: {metadata_plan['estimated_gpu_bytes'] / 1024**3:.2f} GiB; "
                           f"CPU estimate: {metadata_plan['estimated_cpu_bytes'] / 1024**3:.2f} GiB")

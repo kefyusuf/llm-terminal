@@ -115,3 +115,71 @@ def memory_scenario(facts, *, requested_context, concurrency=1, gpu_weight_perce
     result["estimated_cpu_weight_bytes"] = cpu_weights
     result["estimated_cpu_bytes"] = cpu_weights + (cache + overhead if kv_device == "cpu" else 0)
     return result
+
+
+def context_aware_fit(
+    facts,
+    specs,
+    *,
+    requested_context,
+    concurrency=1,
+    kv_type="fp16",
+    overhead_mib=256,
+):
+    """Classify KV-inclusive memory fit against detected hardware capacity.
+
+    Reuses the gated :func:`memory_scenario` (llama architecture + declared
+    runtime facts only) and compares the KV-inclusive required memory
+    (weights + KV cache + reserved overhead) against total VRAM/RAM capacity,
+    returning a mode aligned with ``calculate_fit`` semantics: ``GPU`` (fits
+    in VRAM), ``GPU+CPU`` (offload), ``CPU`` (RAM only), or ``No Fit``.
+
+    Scenarios that cannot be estimated (unsupported architecture/cache layout,
+    insufficient metadata, or context beyond declared support) return
+    ``fit: "unknown"`` with the scenario status as the reason — no false
+    verdict is produced. The result is a heuristic estimate; no runtime
+    allocation or benchmark is measured.
+    """
+    scenario = memory_scenario(
+        facts,
+        requested_context=requested_context,
+        concurrency=concurrency,
+        kv_type=kv_type,
+        kv_device="gpu",
+        overhead_mib=overhead_mib,
+    )
+    vram_gb = float(specs.get("vram_total", 0) or 0)
+    ram_gb = float(specs.get("ram_total", 0) or 0)
+    result = {
+        "scenario": scenario,
+        "vram_total_gb": vram_gb,
+        "ram_total_gb": ram_gb,
+        "fit": "unknown",
+        "required_gb": None,
+        "provenance": {
+            "kind": "heuristic",
+            "measured": False,
+            "basis": "kv_inclusive_memory_vs_total_capacity",
+            "runtime_allocation_measured": False,
+        },
+    }
+    if scenario.get("status") != "estimated":
+        result["reason"] = scenario.get("status")
+        return result
+    components = scenario["components"]
+    required_bytes = (
+        components["weight_proxy_bytes"]
+        + components["kv_cache_bytes"]
+        + components["reserved_overhead_bytes"]
+    )
+    required_gb = required_bytes / 1024**3
+    result["required_gb"] = round(required_gb, 2)
+    if required_gb <= vram_gb:
+        result["fit"] = "GPU"
+    elif vram_gb > 0 and required_gb <= vram_gb + ram_gb:
+        result["fit"] = "GPU+CPU"
+    elif required_gb <= ram_gb:
+        result["fit"] = "CPU"
+    else:
+        result["fit"] = "No Fit"
+    return result
