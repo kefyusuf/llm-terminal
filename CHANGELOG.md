@@ -46,6 +46,8 @@ process in `docs/maintenance.md`.
 
 ### Changed
 
+- CPU-mode speed estimates now use a measured system memory-bandwidth probe (pure-stdlib `ctypes.memmove`, cached per hardware monitor) instead of GPU bandwidth, with a documented CPU efficiency and a conservative fallback default. CPU inference is bound by DDR bandwidth, not GPU bandwidth; this corrects the previously wrong basis. GPU/GPU+CPU modes are unchanged; provenance adds `memory_probe`/`memory_default` bandwidth sources. The estimate remains a heuristic (`measured: false`).
+
 - MoE decode speed estimates now use an active-weight size (active experts plus an assumed always-read shared fraction) instead of the total model size, so Mixture-of-Experts throughput is no longer underestimated relative to dense models of the same active size. Fit/VRAM scoring still uses total size; dense models are unchanged. The estimate remains a heuristic (`measured: false`); provenance adds `moe_active_weighting`, `active_weight_size_gb`, and `moe_shared_weight_fraction`.
 
 - Show fully scored Ollama rows while remaining metadata is still loading; preserve selected model identity and suppress obsolete previews. Limit the optional installed-model lookup to one attempt while retaining remote retry defaults.
