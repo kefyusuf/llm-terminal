@@ -6,7 +6,7 @@ default); do not reconstruct it here.
 
 ## Baseline
 
-- Main revision: `e8da368a6a8824ed67a7bea13ec66b20b28e3748` (#267)
+- Main revision: `c24a3870b43ee55db2286a4eec13bd1a3fb2a3d5` (#269)
 - Date: 2026-12-27
 
 ## House rules
@@ -25,10 +25,11 @@ Direction decided 2026-12-27: **personal excellence** (see roadmap). The
 competitive analysis found the speed formula already matches the traction
 leader; the gap is distribution/corpus/community, so the chosen path is
 accuracy + a measurement-first personal loop, not a flywheel operation.
-Prioritized accuracy backlog (roadmap table): (1) MoE-aware speed [first],
-(2) CPU bandwidth roofline, (3) context/KV-aware fit, (4) calibration loop,
-(5) Windows AMD/Intel detection, (6) quant-aware recommendation sanity.
-All December-audit issues (#187–#200, #217–#220) remain closed.
+Prioritized accuracy backlog (roadmap table): (1) MoE-aware speed — DONE
+(#269); next (2) CPU bandwidth roofline, (3) context/KV-aware fit,
+(4) calibration loop, (5) Windows AMD/Intel detection, (6) quant-aware
+recommendation sanity. All December-audit issues (#187–#200, #217–#220)
+remain closed.
 
 Recently completed: #238–#253 (December audit round), `v1.0.1` tagged;
 #256–#261 (2026-12-26 security/dependency round): Windows locks
@@ -56,6 +57,8 @@ content landed via #201–#209).
 
 ## Next step
 
-Backlog item 1: MoE-aware speed — use active experts (not total params) for
-the decode estimate in `src/ai_model_explorer/core/scoring.py`, with
-regression tests against known MoE models; dense models unchanged.
+Backlog item 2: CPU bandwidth roofline — replace the flat 0.18 CPU
+efficiency with a memory-bandwidth-based estimate (needs a DDR-bandwidth
+source: probe or per-CPU lookup). Design the bandwidth source first;
+llmfit's CPU estimates are 2.5–4.4x too pessimistic, so this is the
+highest-value accuracy target after MoE.
