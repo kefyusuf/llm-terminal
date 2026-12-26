@@ -7,12 +7,14 @@ Quality, speed, fit, context and composite scores are **heuristic ranking aids**
 | Dimension | Current basis | Limits |
 | --- | --- | --- |
 | Quality | Parameter-count logarithm plus quantization rank | Does not measure task performance, training quality or benchmark accuracy. Missing/unrecognized quantization uses the existing default contribution. |
-| Speed / estimated tok/s | GPU bandwidth lookup or backend default, divided by supplied model size, multiplied by a mode efficiency factor | No runtime benchmark. Context length, batching, cache, offload and scheduling are unmeasured. CPU mode still uses the existing GPU/backend bandwidth assumption with CPU efficiency. |
+| Speed / estimated tok/s | GPU bandwidth lookup or backend default, divided by the per-token read size, multiplied by a mode efficiency factor. For MoE models the per-token read size is an active-weight size (active experts plus an assumed always-read shared fraction); for dense models it is the total size | No runtime benchmark. Context length, batching, cache, offload and scheduling are unmeasured. CPU mode still uses the existing GPU/backend bandwidth assumption with CPU efficiency. The MoE shared-weight fraction is a heuristic approximation, not a measured per-architecture value. |
 | Fit score | Model-size utilization of total VRAM/RAM and supplied mode | Does not use current free memory or include KV cache/runtime overhead in this score. Separate fit classification may use different inputs. |
 | Context | Model-size thresholds | A legacy size proxy, not a measured context window or verified token capacity. Model size does not establish supported context length. |
 | Composite | Use-case-weighted heuristic dimensions | A relative ranking under those assumptions, not a universal benchmark. Unknown use cases retain the general weights. |
 
 The bandwidth table is a static repository lookup with existing substring/token matching. A lookup hit is not proof of exact GPU identification or measured bandwidth. Unknown GPUs use a backend default; unknown backends retain the CUDA default. Unknown modes retain the legacy GPU efficiency fallback. `No Fit` or nonpositive size suppresses throughput computation.
+
+For Mixture-of-Experts models, decode is bandwidth-bound on the weights read per token — the active experts plus the shared weights (attention, embeddings, norms, shared experts) that are always read — not on the full model. The speed estimate therefore uses an active-weight size `total_size * (shared + (1 - shared) * active_experts / total_experts)`, with a documented shared-weight fraction (`_MOE_SHARED_WEIGHT_FRACTION`, currently 0.10). This fraction varies by architecture and is a conservative heuristic (it slightly overestimates the active size, so MoE throughput is not overpromised); it is not a measured per-architecture value. Fit/VRAM scoring still uses the total size, because all expert weights must reside in memory. Dense models and MoE models with missing/invalid expert counts (or `active_experts >= total_experts`) use the total size unchanged. Real per-machine validation belongs to the calibration loop, not this heuristic.
 
 ## Additive machine-readable contract
 
@@ -22,7 +24,7 @@ Metadata schema version `1` includes:
 
 - `kind: heuristic`, `measured: false`, and the supplied `size_gb`.
 - Per-dimension `basis` and limitations; quality parameter/quantization inputs, fit memory totals and mode, and composite weight selection.
-- Speed `bandwidth_source` (`gpu_lookup`, `backend_default`, `cuda_default`), bandwidth, efficiency, default-mode flag, and `computed` flag.
+- Speed `bandwidth_source` (`gpu_lookup`, `backend_default`, `cuda_default`), bandwidth, efficiency, default-mode flag, and `computed` flag. For MoE active-weight sizing, additive `moe_active_weighting: true`, `active_weight_size_gb`, and `moe_shared_weight_fraction` (absent for dense models).
 - `size_source`: `supplied_size_gb`, `display_size_parse`, or `model_name_estimate` for the dedicated REST scoring endpoint. These identify the scoring input route, not an independently verified model artifact size. Re-enrichment preserves the route while that size is unchanged.
 
 Legacy/cached model rows without provenance are serialized with `score_provenance: null`. No metadata is invented for those rows and no rescoring is forced merely to populate it. Fresh enrichment adds metadata. TUI comparison shows `Unknown` for a missing bandwidth basis.
