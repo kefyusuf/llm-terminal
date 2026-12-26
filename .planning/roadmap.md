@@ -1,6 +1,6 @@
 # AI Model Explorer — Active Roadmap
 
-**Baseline revision:** `1ed39958b5208cdb8a2cb5d7b196e8b76c130901` (#261)
+**Baseline revision:** `639f9facdae4a91cbd7c4776fa136fea126f13e4` (#264)
 **Status:** personal tool; work tracked as GitHub issues, merged step by step
 
 This file is the human-owned roadmap. Active work is the open-issue list
