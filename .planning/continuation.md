@@ -6,7 +6,7 @@ default); do not reconstruct it here.
 
 ## Baseline
 
-- Main revision: `1ed39958b5208cdb8a2cb5d7b196e8b76c130901` (#261)
+- Main revision: `639f9facdae4a91cbd7c4776fa136fea126f13e4` (#264)
 - Date: 2026-12-26
 
 ## House rules
@@ -31,7 +31,11 @@ Recently completed: #238–#253 (December audit round), `v1.0.1` tagged;
 regenerated natively to the Linux-proven patched versions (all 38
 Dependabot alerts closed), PyYAML 6.0.5 on both platforms
 (CVE-2026-142207), mypy 2.5.0, ruff 0.17.8, urllib3 2.8.1,
-huggingface_hub 2.8.0.
+huggingface_hub 2.8.0; #263/#264 fixed the hardware-startup pilot
+flake (fixed 0.4s startup budget → deadline-based waits) that had
+intermittently failed main CI. Stale merged/superseded remote branches
+were pruned (only the PR-less `fix/open-issues` umbrella remains; its
+content landed via #201–#209).
 
 ## Known gates
 
