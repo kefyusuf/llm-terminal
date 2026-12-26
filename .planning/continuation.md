@@ -6,8 +6,8 @@ default); do not reconstruct it here.
 
 ## Baseline
 
-- Main revision: `639f9facdae4a91cbd7c4776fa136fea126f13e4` (#264)
-- Date: 2026-12-26
+- Main revision: `e8da368a6a8824ed67a7bea13ec66b20b28e3748` (#267)
+- Date: 2026-12-27
 
 ## House rules
 
@@ -21,10 +21,14 @@ default); do not reconstruct it here.
 
 ## Open work
 
-None. All December-audit issues (#187–#200, #217–#220) are closed;
-#194 closed with the two-layer search split documented as accepted
-(sequential `src/ai_model_explorer/search/search_service.py` for
-CLI/REST, streaming `SearchOrchestrator` for the TUI).
+Direction decided 2026-12-27: **personal excellence** (see roadmap). The
+competitive analysis found the speed formula already matches the traction
+leader; the gap is distribution/corpus/community, so the chosen path is
+accuracy + a measurement-first personal loop, not a flywheel operation.
+Prioritized accuracy backlog (roadmap table): (1) MoE-aware speed [first],
+(2) CPU bandwidth roofline, (3) context/KV-aware fit, (4) calibration loop,
+(5) Windows AMD/Intel detection, (6) quant-aware recommendation sanity.
+All December-audit issues (#187–#200, #217–#220) remain closed.
 
 Recently completed: #238–#253 (December audit round), `v1.0.1` tagged;
 #256–#261 (2026-12-26 security/dependency round): Windows locks
@@ -52,5 +56,6 @@ content landed via #201–#209).
 
 ## Next step
 
-None queued. Pick the next issue-sized item and refresh this file
-when it lands.
+Backlog item 1: MoE-aware speed — use active experts (not total params) for
+the decode estimate in `src/ai_model_explorer/core/scoring.py`, with
+regression tests against known MoE models; dense models unchanged.

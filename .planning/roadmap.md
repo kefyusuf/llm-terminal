@@ -1,7 +1,7 @@
 # AI Model Explorer — Active Roadmap
 
-**Baseline revision:** `639f9facdae4a91cbd7c4776fa136fea126f13e4` (#264)
-**Status:** personal tool; work tracked as GitHub issues, merged step by step
+**Baseline revision:** `e8da368a6a8824ed67a7bea13ec66b20b28e3748` (#267)
+**Status:** personal tool; direction = personal excellence (decided 2026-12-27)
 
 This file is the human-owned roadmap. Active work is the open-issue list
 below; everything else is completed baseline. Update it when roadmap work
@@ -11,8 +11,29 @@ merges so completed work never reads as an active TODO
 
 ## Active work
 
-No tracked issues are open. New work starts as a GitHub issue with
-acceptance criteria, then lands as small PRs with exact-head CI evidence.
+**Strategic direction (decided 2026-12-27): personal excellence.** The
+2026-12-27 competitive analysis (local research artifact, kept untracked)
+found the speed formula is already on par with the traction leader
+(AlexsJones/llmfit, ~42k stars); the gap is distribution + benchmark corpus +
+community, not math or engineering quality. For a solo maintainer the chosen
+path is best-in-class *accuracy* in the regimes the leader gets wrong, plus a
+measurement-first personal loop — deliberately **not** a distribution / web /
+corpus-flywheel operation (consciously out of scope).
+
+Prioritized accuracy backlog (each lands as its own issue + PR with
+exact-head CI evidence):
+
+| # | Item | Why (evidence) |
+|---|---|---|
+| 1 | MoE-aware speed: use active experts, not total params, for the decode estimate | Active experts are parsed but never feed speed (`src/ai_model_explorer/core/scoring.py` divides by full size); MoE decode is bandwidth-bound on active weights. Targets a documented llmfit weakness. |
+| 2 | CPU bandwidth roofline: replace the flat 0.18 CPU efficiency with a memory-bandwidth-based estimate | llmfit CPU estimates measured 2.5–4.4x too pessimistic (zenn.jp); a flat CPU constant ignores DDR bandwidth. |
+| 3 | Context/KV-aware fit: wire the quarantined KV formula into fit/context for supported architectures | The KV formula exists in `src/ai_model_explorer/core/model_facts.py` but never feeds scores; "Context" is a size proxy. |
+| 4 | Measurement-first calibration loop: let the harness update per-machine coefficients | The calibration harness measures real tok/s but "no scoring coefficient is changed"; trust is the currency, solo-accessible. |
+| 5 | Windows AMD/Intel detection robustness | Documented llmfit detection gap. |
+| 6 | Quant-aware recommendation sanity (do not pick a slower "optimal" quant) | llmfit's Q8 "optimal" pick measured slower than Q4. |
+
+New work starts as a GitHub issue with acceptance criteria, then lands as
+small PRs. Stay personal: no PyPI/web/corpus ops are planned.
 
 ## Delivery principles
 
