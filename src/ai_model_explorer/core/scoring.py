@@ -156,9 +156,17 @@ class Scores:
 
 
 def score_provenance(
-    size_gb: float, params: str, quant: str, use_case_key: str, specs: dict, mode: str
+    size_gb: float,
+    params: str,
+    quant: str,
+    use_case_key: str,
+    specs: dict,
+    mode: str,
+    speed_size_gb: float | None = None,
 ) -> dict:
     """Explain the actual heuristic inputs and defaults without claiming measurement."""
+    effective_speed_size = size_gb if speed_size_gb is None else speed_size_gb
+    moe_speed = effective_speed_size != size_gb
     backend = specs.get("backend", "cuda")
     bandwidth = find_gpu_bandwidth(specs.get("gpu_name", ""))
     source = (
@@ -194,8 +202,26 @@ def score_provenance(
             "efficiency": _MODE_EFFICIENCY.get(mode, _MODE_EFFICIENCY["GPU"]),
             "mode": mode,
             "mode_default": mode not in _MODE_EFFICIENCY,
-            "computed": mode != "No Fit" and size_gb > 0,
-            "limitation": "Estimated throughput; runtime, context length, batching and offload are not measured. CPU mode retains the legacy GPU/backend bandwidth assumption.",
+            "computed": mode != "No Fit" and effective_speed_size > 0,
+            "limitation": (
+                "Estimated throughput; runtime, context length, batching and offload are not measured. "
+                "CPU mode retains the legacy GPU/backend bandwidth assumption."
+                + (
+                    " MoE decode uses an active-weight size (active experts plus an assumed "
+                    "always-read shared fraction), not the total size; the shared fraction is a heuristic."
+                    if moe_speed
+                    else ""
+                )
+            ),
+            **(
+                {
+                    "moe_active_weighting": True,
+                    "active_weight_size_gb": effective_speed_size,
+                    "moe_shared_weight_fraction": _MOE_SHARED_WEIGHT_FRACTION,
+                }
+                if moe_speed
+                else {}
+            ),
         },
         "fit": {
             "basis": "size_memory_utilization",
@@ -324,6 +350,42 @@ def estimate_tok_per_s(
     # Calculate
     tok_s = (bw / model_size_gb) * efficiency
     return round(tok_s, 1)
+
+
+# MoE decode reads only the active experts' weights per token, plus the
+# shared weights (attention, embeddings, norms, shared experts) that are
+# always read. This constant approximates the always-read shared portion of
+# total weights; it varies by architecture and is a heuristic (provenance
+# stays ``heuristic``/``measured: false``), to be refined by the calibration
+# loop. It is deliberately conservative: it slightly overestimates the
+# active size, so MoE throughput is not overpromised.
+_MOE_SHARED_WEIGHT_FRACTION = 0.10
+
+
+def moe_active_size_gb(
+    size_gb: float, total_experts: int | None, active_experts: int | None
+) -> float:
+    """Return the per-token active-weight size used for a MoE decode estimate.
+
+    Decode is bandwidth-bound on the weights read per token: the active
+    experts plus the always-read shared weights. Fit/VRAM scoring still uses
+    the total size, because all expert weights must reside in memory.
+
+    Returns *size_gb* unchanged for dense models or when expert counts are
+    missing/invalid or ``active_experts >= total_experts`` (dense-equivalent),
+    so non-MoE scoring is unaffected. The active fraction is
+    ``shared + (1 - shared) * (active_experts / total_experts)``.
+    """
+    if not size_gb or size_gb <= 0:
+        return size_gb
+    if not total_experts or not active_experts or total_experts <= 0 or active_experts <= 0:
+        return size_gb
+    if active_experts >= total_experts:
+        return size_gb
+    gating = active_experts / total_experts
+    shared = _MOE_SHARED_WEIGHT_FRACTION
+    active_fraction = shared + (1.0 - shared) * gating
+    return size_gb * active_fraction
 
 
 # ---------------------------------------------------------------------------
@@ -455,10 +517,18 @@ def score_model(
     )
     context = compute_context_score(size_gb)
 
-    # Speed: requires GPU name
+    # Speed: requires GPU name. MoE decode reads active experts + shared
+    # weights per token, not the full model, so the bandwidth roofline uses
+    # an active-weight size; fit/context above still use the total size.
+    from .model_intelligence import detect_moe, parse_experts
+
     gpu_name = specs.get("gpu_name", "")
     backend = specs.get("backend", "cuda")
-    estimated_tok_s = estimate_tok_per_s(size_gb, gpu_name, mode, backend)
+    speed_size_gb = size_gb
+    if detect_moe(model_name):
+        total_experts, active_experts = parse_experts(model_name)
+        speed_size_gb = moe_active_size_gb(size_gb, total_experts, active_experts)
+    estimated_tok_s = estimate_tok_per_s(speed_size_gb, gpu_name, mode, backend)
 
     # Map tok/s to 0-100 score
     # 0 tok/s → 0, 20 tok/s → 30, 50 tok/s → 50, 100 tok/s → 70, 200+ → 90+
@@ -489,7 +559,9 @@ def score_model(
         context=context,
         composite=composite,
         estimated_tok_s=estimated_tok_s,
-        provenance=score_provenance(size_gb, params, quant, use_case_key, specs, mode),
+        provenance=score_provenance(
+            size_gb, params, quant, use_case_key, specs, mode, speed_size_gb=speed_size_gb
+        ),
     )
 
 
