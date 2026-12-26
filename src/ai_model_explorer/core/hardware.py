@@ -125,6 +125,7 @@ class HardwareMonitor:
         self.gpu_count = 0
         self.cpu_name = get_real_cpu_name()
         self.cpu_cores = _cpu_count()
+        self._mem_bandwidth_gb_s: float | None = None
 
         # Try NVIDIA first (most common for LLM)
         self._detect_nvidia()
@@ -292,13 +293,28 @@ class HardwareMonitor:
         except (FileNotFoundError, OSError, subprocess.SubprocessError, subprocess.TimeoutExpired):
             pass
 
+    def _memory_bandwidth_gb_s(self) -> float:
+        """Measured memory copy bandwidth (GB/s), cached per instance; 0.0 on failure.
+
+        CPU-mode decode is bound by system memory bandwidth, so the speed
+        estimate uses this rather than GPU bandwidth. The probe is pure-stdlib
+        and runs once per monitor instance (off the UI thread).
+        """
+        if self._mem_bandwidth_gb_s is None:
+            from .memory_bandwidth import measure_memory_bandwidth_gb_s
+
+            self._mem_bandwidth_gb_s = measure_memory_bandwidth_gb_s() or 0.0
+        return self._mem_bandwidth_gb_s
+
     def get_specs(self):
         """Return a dict with current CPU, RAM, and VRAM readings.
 
         Keys: ``cpu_name``, ``cpu_cores``, ``ram_free``, ``ram_total``,
         ``vram_free``, ``vram_total``, ``gpu_name``, ``has_gpu``,
-        ``gpu_vendor``, ``backend``, ``gpu_count``, ``vram_total_all``.
-        All memory values are in **gigabytes**.
+        ``gpu_vendor``, ``backend``, ``gpu_count``, ``vram_total_all``,
+        ``mem_bandwidth_gb_s``.
+        All memory values are in **gigabytes**; ``mem_bandwidth_gb_s`` is a
+        measured memory copy-bandwidth probe (GB/s), 0.0 when unavailable.
         """
         ram = _virtual_memory()
         vendor = detect_gpu_vendor(self)
@@ -307,6 +323,7 @@ class HardwareMonitor:
         info = {
             "cpu_name": self.cpu_name,
             "cpu_cores": self.cpu_cores,
+            "mem_bandwidth_gb_s": self._memory_bandwidth_gb_s(),
             "ram_free": ram.available / (1024**3),
             "ram_total": ram.total / (1024**3),
             "vram_free": 0.0,

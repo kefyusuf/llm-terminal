@@ -113,13 +113,21 @@ _BACKEND_DEFAULTS: dict[str, int] = {
     "cpu": 50,
 }
 
-# Efficiency multipliers per inference mode
+# Efficiency multipliers per inference mode. CPU mode is applied to measured
+# memory copy bandwidth (a conservative read-bandwidth proxy), not GPU
+# bandwidth: copy bandwidth understates read bandwidth while llama.cpp CPU
+# kernels use a high fraction of it, so the net factor is near 1.0. This is a
+# heuristic pending the calibration loop, not a measured coefficient.
 _MODE_EFFICIENCY: dict[str, float] = {
     "GPU": 0.55,
     "GPU+CPU": 0.30,
-    "CPU": 0.18,
+    "CPU": 0.90,
     "No Fit": 0.0,
 }
+
+# Fallback memory copy bandwidth (GB/s) when the probe is unavailable; a
+# conservative DDR4-class default, deliberately not GPU bandwidth.
+_DEFAULT_MEM_BANDWIDTH_GB_S = 30.0
 
 
 # ---------------------------------------------------------------------------
@@ -168,14 +176,20 @@ def score_provenance(
     effective_speed_size = size_gb if speed_size_gb is None else speed_size_gb
     moe_speed = effective_speed_size != size_gb
     backend = specs.get("backend", "cuda")
-    bandwidth = find_gpu_bandwidth(specs.get("gpu_name", ""))
-    source = (
-        "gpu_lookup"
-        if bandwidth is not None
-        else "backend_default"
-        if backend in _BACKEND_DEFAULTS
-        else "cuda_default"
-    )
+    if mode == "CPU":
+        mem_bw = specs.get("mem_bandwidth_gb_s")
+        bandwidth = mem_bw if mem_bw else _DEFAULT_MEM_BANDWIDTH_GB_S
+        source = "memory_probe" if mem_bw else "memory_default"
+    else:
+        bandwidth = find_gpu_bandwidth(specs.get("gpu_name", ""))
+        if bandwidth is not None:
+            source = "gpu_lookup"
+        elif backend in _BACKEND_DEFAULTS:
+            source = "backend_default"
+            bandwidth = _BACKEND_DEFAULTS[backend]
+        else:
+            source = "cuda_default"
+            bandwidth = _BACKEND_DEFAULTS["cuda"]
     quant_match = next(
         (item for item in QUANT_MULTIPLIERS if item.name in (quant or "").upper()), None
     )
@@ -196,16 +210,19 @@ def score_provenance(
         "speed": {
             "basis": "bandwidth_size_efficiency",
             "bandwidth_source": source,
-            "bandwidth_gb_s": bandwidth
-            if bandwidth is not None
-            else _BACKEND_DEFAULTS.get(backend, _BACKEND_DEFAULTS["cuda"]),
+            "bandwidth_gb_s": bandwidth,
             "efficiency": _MODE_EFFICIENCY.get(mode, _MODE_EFFICIENCY["GPU"]),
             "mode": mode,
             "mode_default": mode not in _MODE_EFFICIENCY,
             "computed": mode != "No Fit" and effective_speed_size > 0,
             "limitation": (
                 "Estimated throughput; runtime, context length, batching and offload are not measured. "
-                "CPU mode retains the legacy GPU/backend bandwidth assumption."
+                + (
+                    "CPU mode uses a measured memory-copy bandwidth probe (a conservative "
+                    "read-bandwidth proxy) or a default, with CPU efficiency."
+                    if mode == "CPU"
+                    else ""
+                )
                 + (
                     " MoE decode uses an active-weight size (active experts plus an assumed "
                     "always-read shared fraction), not the total size; the shared fraction is a heuristic."
@@ -321,17 +338,24 @@ def estimate_tok_per_s(
     gpu_name: str,
     mode: str,
     backend: str = "cuda",
+    mem_bandwidth_gb_s: float | None = None,
 ) -> float:
     """Estimate tokens per second for a model on given hardware.
 
     Formula: ``tok/s = (bandwidth_GB/s / model_size_GB) x efficiency_factor``
 
+    GPU/GPU+CPU modes use the GPU bandwidth lookup (or backend default). CPU
+    mode is bound by system memory bandwidth, so it uses *mem_bandwidth_gb_s*
+    (a measured memory copy-bandwidth probe) or a conservative default — never
+    GPU bandwidth.
+
     Args:
-        model_size_gb: Model size in GB.
+        model_size_gb: Model size in GB (per-token read size for MoE).
         gpu_name: GPU name string for bandwidth lookup.
         mode: Inference mode (``"GPU"``, ``"GPU+CPU"``, ``"CPU"``, ``"No Fit"``).
         backend: Backend type for fallback bandwidth (``"cuda"``, ``"rocm"``,
                  ``"metal"``, etc.).
+        mem_bandwidth_gb_s: Measured system memory copy bandwidth for CPU mode.
 
     Returns:
         Estimated tokens per second, or ``0.0`` for No Fit.
@@ -339,10 +363,17 @@ def estimate_tok_per_s(
     if mode == "No Fit" or model_size_gb <= 0:
         return 0.0
 
-    # Get bandwidth
-    bw = find_gpu_bandwidth(gpu_name)
-    if bw is None:
-        bw = _BACKEND_DEFAULTS.get(backend, _BACKEND_DEFAULTS["cuda"])
+    # Get bandwidth: CPU mode uses system memory bandwidth, not GPU bandwidth.
+    bw: float
+    if mode == "CPU":
+        bw = float(mem_bandwidth_gb_s) if mem_bandwidth_gb_s else _DEFAULT_MEM_BANDWIDTH_GB_S
+    else:
+        gpu_bw = find_gpu_bandwidth(gpu_name)
+        bw = (
+            float(gpu_bw)
+            if gpu_bw is not None
+            else float(_BACKEND_DEFAULTS.get(backend, _BACKEND_DEFAULTS["cuda"]))
+        )
 
     # Get efficiency
     efficiency = _MODE_EFFICIENCY.get(mode, _MODE_EFFICIENCY["GPU"])
@@ -528,7 +559,9 @@ def score_model(
     if detect_moe(model_name):
         total_experts, active_experts = parse_experts(model_name)
         speed_size_gb = moe_active_size_gb(size_gb, total_experts, active_experts)
-    estimated_tok_s = estimate_tok_per_s(speed_size_gb, gpu_name, mode, backend)
+    estimated_tok_s = estimate_tok_per_s(
+        speed_size_gb, gpu_name, mode, backend, specs.get("mem_bandwidth_gb_s")
+    )
 
     # Map tok/s to 0-100 score
     # 0 tok/s → 0, 20 tok/s → 30, 50 tok/s → 50, 100 tok/s → 70, 200+ → 90+

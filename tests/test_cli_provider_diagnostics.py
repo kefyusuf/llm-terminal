@@ -172,7 +172,9 @@ def test_scores_explains_estimates_and_bandwidth_defaults(monkeypatch, capsys):
     assert "Heuristic estimates" in output
     assert "not task benchmark results" in output
     assert "not a context-window measurement" in output
-    assert "backend_default" in output
+    # CPU mode (no GPU in the stub specs) uses the memory-bandwidth default,
+    # not GPU/backend bandwidth (#272).
+    assert "memory_default" in output
 
 
 def test_recommend_json_remains_valid_at_narrow_terminal_width(monkeypatch):
