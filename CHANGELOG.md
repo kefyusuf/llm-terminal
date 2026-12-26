@@ -144,6 +144,8 @@ process in `docs/maintenance.md`.
 
 ### Security
 
+- Raised PyYAML to 6.0.5 in the Linux runtime and dev locks (CVE-2026-142207, denial of service in SafeConstructor, "through 6.0.4"), regenerated natively with pip-compile on Linux/Python 3.12; the Windows locks were raised to 6.0.5 in the preceding Windows security refresh.
+
 - Regenerated the Windows runtime and dev locks natively (pip-compile on Windows/Python 3.12) to remediate all 38 open Dependabot alerts: certifi 2026.11.20, fsspec 2026.9.0, httpx2/httpcore2 2.18.1, idna 3.22, pydantic-settings 2.16.4, soupsieve 4.1.5, urllib3 2.8.0 — aligned with the patched versions already carried by the Linux locks — and raised PyYAML to 6.0.5 (CVE-2026-142207, "through 6.0.4").
 
 - Acquire exclusive download-database ownership and bind the HTTP socket before recovery or worker startup; preserve live jobs when a second normal/smoke process starts and retain ownership through worker cleanup.
