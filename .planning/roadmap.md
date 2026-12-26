@@ -1,6 +1,6 @@
 # AI Model Explorer — Active Roadmap
 
-**Baseline revision:** `e8da368a6a8824ed67a7bea13ec66b20b28e3748` (#267)
+**Baseline revision:** `c24a3870b43ee55db2286a4eec13bd1a3fb2a3d5` (#269)
 **Status:** personal tool; direction = personal excellence (decided 2026-12-27)
 
 This file is the human-owned roadmap. Active work is the open-issue list
@@ -25,12 +25,13 @@ exact-head CI evidence):
 
 | # | Item | Why (evidence) |
 |---|---|---|
-| 1 | MoE-aware speed: use active experts, not total params, for the decode estimate | Active experts are parsed but never feed speed (`src/ai_model_explorer/core/scoring.py` divides by full size); MoE decode is bandwidth-bound on active weights. Targets a documented llmfit weakness. |
 | 2 | CPU bandwidth roofline: replace the flat 0.18 CPU efficiency with a memory-bandwidth-based estimate | llmfit CPU estimates measured 2.5–4.4x too pessimistic (zenn.jp); a flat CPU constant ignores DDR bandwidth. |
 | 3 | Context/KV-aware fit: wire the quarantined KV formula into fit/context for supported architectures | The KV formula exists in `src/ai_model_explorer/core/model_facts.py` but never feeds scores; "Context" is a size proxy. |
 | 4 | Measurement-first calibration loop: let the harness update per-machine coefficients | The calibration harness measures real tok/s but "no scoring coefficient is changed"; trust is the currency, solo-accessible. |
 | 5 | Windows AMD/Intel detection robustness | Documented llmfit detection gap. |
 | 6 | Quant-aware recommendation sanity (do not pick a slower "optimal" quant) | llmfit's Q8 "optimal" pick measured slower than Q4. |
+
+Item 1 (MoE-aware speed) landed in #269 — see Completed baseline.
 
 New work starts as a GitHub issue with acceptance criteria, then lands as
 small PRs. Stay personal: no PyPI/web/corpus ops are planned.
@@ -62,5 +63,6 @@ Implemented and verified; do not re-open as generic tasks:
 - Agent context: `AGENTS.md` entry point (#217), continuation split (#220), generated codebase context with meta-prompt (#219), `context-check` CI gate (#218).
 - Single-namespace src layout `src/ai_model_explorer` with `ai-model-explorer-api` script (#248); pyproject-sourced dependency locks with drift gate (#249).
 - Dependency majors: rich 15 (#215), psutil 7 (#241), nvidia-ml-py 13 (#242), huggingface_hub 2.x (#243, #244), textual 8.2.8 (#246).
+- Personal-excellence accuracy item 1 (#269): MoE-aware decode speed — active-expert + shared-weight active size for the bandwidth roofline (fit still on total size; dense unchanged; heuristic provenance with `moe_active_weighting`).
 - Architecture (#194): shared search service for CLI/REST with logging wired and redacted; all providers on BaseProvider; plain fit fields with markup confined to the app layer; orchestrator/provider search functions decomposed. The TUI keeps its streaming orchestrator by design (progress callbacks + mid-flight cancellation differ from the sequential service).
 - Security/dependency round (#256–#261, 2026-12-26): Windows locks regenerated natively to the Linux-proven patched versions (all 38 Dependabot alerts closed), PyYAML 6.0.5 on both platforms (CVE-2026-142207), mypy 2.5.0, ruff 0.17.8, urllib3 2.8.1, huggingface_hub 2.8.0 — every lock change generated per-OS, never hand-edited.
