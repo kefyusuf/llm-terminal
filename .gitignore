@@ -19,3 +19,7 @@ models/.cache/
 
 # graft's local graph cache — regenerable, not committed (run `graft build`).
 /graft/
+
+# Local deep-research artifacts (notes and reports) — kept untracked, not committed.
+/reports/
+/research_notes/
