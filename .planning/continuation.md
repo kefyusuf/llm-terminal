@@ -6,7 +6,7 @@ default); do not reconstruct it here.
 
 ## Baseline
 
-- Main revision: `cb15c8ff16aaca1029517407d9d0257e53585884` (#272)
+- Main revision: `be9beaedfc2ebc214d9891683fd563ffa1738b30` (#275)
 - Date: 2026-12-27
 
 ## House rules
@@ -26,10 +26,11 @@ competitive analysis found the speed formula already matches the traction
 leader; the gap is distribution/corpus/community, so the chosen path is
 accuracy + a measurement-first personal loop, not a flywheel operation.
 Prioritized accuracy backlog (roadmap table): (1) MoE-aware speed — DONE
-(#269); (2) CPU bandwidth roofline — DONE (#272); next (3) context/KV-aware
-fit, (4) calibration loop, (5) Windows AMD/Intel detection, (6) quant-aware
-recommendation sanity. All December-audit issues (#187–#200, #217–#220)
-remain closed.
+(#269); (2) CPU bandwidth roofline — DONE (#272); (3) context-aware fit
+verdict (facts path) — DONE (#275); next (4) calibration loop, (5) Windows
+AMD/Intel detection, (6) quant-aware recommendation sanity, (3b) wire
+KV/context into search-result scores. All December-audit issues
+(#187–#200, #217–#220) remain closed.
 
 Recently completed: #238–#253 (December audit round), `v1.0.1` tagged;
 #256–#261 (2026-12-26 security/dependency round): Windows locks
@@ -57,7 +58,8 @@ content landed via #201–#209).
 
 ## Next step
 
-Backlog item 3: context/KV-aware fit — wire the quarantined KV formula
-(`src/ai_model_explorer/core/model_facts.py`) into fit/context for supported
-architectures, so context length affects memory fit instead of "Context"
-being a pure size proxy. Design which architectures/declarations gate it.
+Backlog item 4: measurement-first calibration loop — let the existing
+Ollama calibration harness update per-machine scoring coefficients (it
+measures real tok/s today but "no scoring coefficient is changed"). Design
+how measured coefficients persist and feed the speed estimate without
+overclaiming accuracy.
