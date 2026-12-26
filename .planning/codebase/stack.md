@@ -1,7 +1,7 @@
 ---
 generated: true
-generated_from: 43ba9d8f2b231a8dfa6fd6dd735d6fc923894d15
-generated_at: 2026-12-15
+generated_from: 1ed39958b5208cdb8a2cb5d7b196e8b76c130901
+generated_at: 2026-12-26
 generator: .agents/prompts/refresh-context.md@v1
 sources: [pyproject.toml, requirements/requirements.in, requirements/requirements-dev.in, scripts/dev.py]
 ---
@@ -25,12 +25,12 @@ from it by `scripts/dev.py lock`):
 
 | Package | Bound | Used for |
 |---|---|---|
-| `huggingface_hub` | `>=0.27,<3.0` | HF search, metadata, downloads |
+| `huggingface_hub` | `>=2.8.0,<3.0` | HF search, metadata, downloads |
 | `textual` | `>=0.86,<9.0` | TUI framework |
 | `rich` | `>=15.0.0,<16.0` | Terminal rendering (via textual and CLI tables) |
 | `psutil` | `>=5.9,<8.0` | CPU/RAM hardware probes |
 | `nvidia-ml-py` | `>=12.560,<14.0` | NVIDIA GPU probing via NVML |
-| `requests` / `urllib3` | `>=2.32,<3.0` / `>=2.0,<3.0` | HTTP (shared pooled sessions) |
+| `requests` / `urllib3` | `>=2.32,<3.0` / `>=2.8.1,<3.0` | HTTP (shared pooled sessions) |
 | `pydantic-settings` | `>=2.0,<3.0` | `config.Settings` |
 | `click` | `>=8.0,<9.0` | CLI |
 | `beautifulsoup4` | `>=4.12,<5.0` | Ollama registry scraping |
@@ -45,7 +45,7 @@ Python 3.11+, so 3.10 resolves the newest compatible 3.x/4.1 line.
 ## Dev dependencies
 
 Declared in `requirements/requirements-dev.in`: `pytest>=9.2.0,<10.0`,
-`pytest-cov>=7.1.0,<8.0`, `ruff>=0.4,<1.0`, `mypy>=2.4.1,<3.0`,
+`pytest-cov>=7.1.0,<8.0`, `ruff>=0.17.8,<1.0`, `mypy>=2.5.0,<3.0`,
 `types-requests>=2.33.0.20261030`, `pip-tools>=7.7,<8.0`.
 
 Tooling configuration lives in `pyproject.toml`: ruff (line-length 100,
