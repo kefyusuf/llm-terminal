@@ -428,6 +428,7 @@ def compare(identities, input_path, json_output):
 @click.argument("model_name")
 def scores(model_name):
     """Show detailed scoring breakdown for MODEL_NAME."""
+    from ai_model_explorer.core.calibration import load_calibration
     from ai_model_explorer.core.scoring import score_model
     from ai_model_explorer.core.utils import (
         determine_use_case_key,
@@ -443,6 +444,7 @@ def scores(model_name):
     quant = infer_quant_from_name(model_name)
     use_case_key = determine_use_case_key(model_name)
     mode = "GPU" if specs.get("has_gpu") else "CPU"
+    calibration = load_calibration(model_name, specs.get("backend", "cuda"), mode)
 
     result = score_model(
         model_name=model_name,
@@ -452,10 +454,15 @@ def scores(model_name):
         use_case_key=use_case_key,
         specs=specs,
         mode=mode,
+        calibration=calibration,
     )
 
+    speed_measured = result.provenance["speed"].get("measured", False)
     console.print(f"\n[bold cyan]Scores for {model_name}[/bold cyan]\n")
-    console.print("Heuristic estimates; no runtime benchmark was performed.")
+    if speed_measured:
+        console.print("Speed is measured from a local calibration; other dimensions are heuristic estimates.")
+    else:
+        console.print("Heuristic estimates; no runtime benchmark was performed.")
     console.print(f"  Params:    {params}")
     console.print(f"  Quant:     {quant}")
     console.print(f"  Size:      ~{size_gb:.1f} GB")
@@ -476,7 +483,40 @@ def scores(model_name):
         console.print(f"  {dimension.title()}: {result.provenance[dimension]['limitation']}")
     speed_basis = result.provenance["speed"]
     console.print(f"  Bandwidth assumption: {speed_basis['bandwidth_gb_s']} GB/s ({speed_basis['bandwidth_source']})")
+    if speed_measured:
+        console.print(
+            f"  Measured speed: {speed_basis['measured_tok_s']} tok/s "
+            f"(source: {speed_basis.get('calibration_source')}, context: {speed_basis.get('calibration_context')})"
+        )
     console.print()
+
+
+@cli.group()
+def calibration():
+    """Manage per-machine speed calibrations (measurement-first personal loop)."""
+
+
+@calibration.command("add")
+@click.option(
+    "--report", "report_path", type=click.Path(exists=True, dir_okay=False), required=True,
+    help="A measured runtime_calibration report (from scripts/calibrate_ollama.py).",
+)
+def calibration_add(report_path):
+    """Derive and persist a speed calibration from a measured calibration report."""
+    from ai_model_explorer.core.calibration import calibration_from_report, save_calibration
+
+    try:
+        with open(report_path, encoding="utf-8") as handle:
+            report = json.load(handle)
+        entry = calibration_from_report(report)
+        target = save_calibration(entry)
+    except (OSError, ValueError, TypeError) as exc:
+        raise click.ClickException(str(exc)) from exc
+    console.print(
+        f"[green]Saved calibration[/green] for {escape(entry['model'])} "
+        f"({entry['backend']}/{entry['mode']}): {entry['measured_tok_s']} tok/s"
+    )
+    console.print(f"  Store: {escape(str(target))}")
 
 
 @cli.command()
