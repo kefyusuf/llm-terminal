@@ -6,7 +6,7 @@ default); do not reconstruct it here.
 
 ## Baseline
 
-- Main revision: `f711dcb5debdc6101fb06aac97e00c89cb39b110` (#287)
+- Main revision: `4a1e116` (#290)
 - Date: 2026-12-27
 
 ## House rules
@@ -32,6 +32,15 @@ AMD/Intel detection #281; (6) speed-aware quantization selection #284;
 (3b) KV/context-aware search-result fit/context scores #287. No accuracy
 backlog items remain. All December-audit issues (#187–#200, #217–#220)
 remain closed.
+
+Distribution milestone (#290): renamed to the unique PyPI distribution
+`llm-model-explorer` (import `llm_model_explorer`, scripts
+`llm-model-explorer`/`-cli`/`-api`) to resolve a three-layer collision with
+an unrelated `ai-model-explorer` PyPI project. Display name "AI Model
+Explorer", `AIMODEL_` env prefix, and CLI surface preserved. Removed
+tracked `build/` artifacts; added README quickstart + `release.yml`
+(trusted publishing). Version `2.0.0`; CHANGELOG finalized. Publication is
+prepared but NOT yet live — gated on the maintainer's PyPI setup (below).
 
 Recently completed: #238–#253 (December audit round), `v1.0.1` tagged;
 #256–#261 (2026-12-26 security/dependency round): Windows locks
@@ -59,8 +68,12 @@ content landed via #201–#209).
 
 ## Next step
 
-The personal-excellence accuracy direction is fully delivered (items 1–6
-plus follow-up 3b); no accuracy backlog items remain. Pick the next
-issue-sized item with the maintainer (e.g. further measured-calibration
-coverage, docs, or a new direction) — start it as a fresh GitHub issue
-with acceptance criteria, then a small PR with exact-head CI evidence.
+Publish `llm-model-explorer` 2.0.0 to PyPI (maintainer-gated, one-time):
+1. On pypi.org, register `kefyusuf/llm-terminal` as a trusted publisher for
+   the `llm-model-explorer` project, workflow `release.yml` (GitHub Actions
+   OIDC). Do NOT use the name `ai-model-explorer` (owned by another project).
+2. Tag the release commit `git tag -a v2.0.0 -m "v2.0.0"` and push the tag.
+3. Publish a GitHub Release for `v2.0.0` (notes = the `[2.0.0]` changelog
+   section). The `Release` workflow builds and publishes to PyPI via trusted
+   publishing; verify `pip install llm-model-explorer` works afterward.
+After publication, pick the next issue-sized item with the maintainer.

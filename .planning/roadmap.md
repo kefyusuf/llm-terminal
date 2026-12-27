@@ -1,7 +1,7 @@
 # AI Model Explorer — Active Roadmap
 
-**Baseline revision:** `f711dcb5debdc6101fb06aac97e00c89cb39b110` (#287)
-**Status:** personal tool; direction = personal excellence (decided 2026-12-27)
+**Baseline revision:** `4a1e116` (#290)
+**Status:** personal tool; direction = personal excellence (decided 2026-12-27); basic PyPI distribution added 2026-12-27 so others can install it easily
 
 This file is the human-owned roadmap. Active work is the open-issue list
 below; everything else is completed baseline. Update it when roadmap work
@@ -32,7 +32,10 @@ GPU detection (#281), 6 speed-aware quantization selection (#284), and
 backlog items remain; new work starts as a fresh issue.
 
 New work starts as a GitHub issue with acceptance criteria, then lands as
-small PRs. Stay personal: no PyPI/web/corpus ops are planned.
+small PRs. Stay personal: no web/corpus-flywheel ops are planned. Basic PyPI
+distribution was added 2026-12-27 (#290) so others can install the tool
+easily — see the distribution milestone below; publication is gated on the
+maintainer's one-time PyPI trusted-publisher setup.
 
 ## Delivery principles
 
@@ -68,5 +71,6 @@ Implemented and verified; do not re-open as generic tasks:
 - Personal-excellence accuracy item 5 (#281): Windows AMD/Intel GPU detection via the display-class registry (pure-stdlib `winreg`), with total VRAM; runs only when no tool-based path detected a GPU; existing NVIDIA/Linux/Apple paths unchanged.
 - Personal-excellence accuracy item 6 (#284): speed-aware quantization selection (`select_speed_aware_quant`) picks the fastest acceptable-quality quant that fits, avoiding a slower "optimal" high quant; `select_best_quant` quality-max contract unchanged; CLI plan shows both picks additively.
 - Personal-excellence accuracy follow-up 3b (#287): KV/context-aware search-result fit and context scores — `target_context` config (default 4096, bounded) drives `kv_aware_fit_score` (KV-inclusive required memory via the gated KV formula) and `context_capacity_score` (declared context vs target) for facts-bearing results only (provenance `kv_inclusive_memory`/`declared_context_capacity`); without facts the legacy size proxies stand. `fetch_ollama_model_facts` (bounded /api/version + /api/tags + /api/show, graceful None) feeds CLI `scores` for installed Ollama models, heuristic otherwise.
+- Distribution milestone (#290, 2026-12-27): renamed to the unique PyPI distribution `llm-model-explorer` (import `llm_model_explorer`; scripts `llm-model-explorer`/`-cli`/`-api`) to resolve a three-layer collision with an unrelated `ai-model-explorer` PyPI project (distribution + import package + script). Display name "AI Model Explorer", `AIMODEL_` env prefix, and CLI surface preserved. Removed accidentally-tracked `build/` artifacts and gitignored `build/`+`dist/`. Added an end-user README quickstart and `.github/workflows/release.yml` (trusted publishing via SHA-pinned `pypa/gh-action-pypi-publish`, `id-token: write`, publication only on a published GitHub Release). Version bumped to `2.0.0`; CHANGELOG finalized to `[2.0.0]`. **Publication pending:** maintainer must register the repo as a PyPI trusted publisher for `llm-model-explorer` (workflow `release.yml`), then tag `v2.0.0` and publish a GitHub Release.
 - Architecture (#194): shared search service for CLI/REST with logging wired and redacted; all providers on BaseProvider; plain fit fields with markup confined to the app layer; orchestrator/provider search functions decomposed. The TUI keeps its streaming orchestrator by design (progress callbacks + mid-flight cancellation differ from the sequential service).
 - Security/dependency round (#256–#261, 2026-12-26): Windows locks regenerated natively to the Linux-proven patched versions (all 38 Dependabot alerts closed), PyYAML 6.0.5 on both platforms (CVE-2026-142207), mypy 2.5.0, ruff 0.17.8, urllib3 2.8.1, huggingface_hub 2.8.0 — every lock change generated per-OS, never hand-edited.
