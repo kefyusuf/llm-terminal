@@ -31,7 +31,13 @@ def test_search_json_preserves_partial_results_errors_and_identity(monkeypatch):
     assert "Warning: upstream timeout" in result.stderr
 
 
-def test_hardware_plan_json_keeps_estimates_and_unknown_identity_explicit():
+def test_hardware_plan_json_keeps_estimates_and_unknown_identity_explicit(monkeypatch):
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(
+        "ai_model_explorer.core.hardware.HardwareMonitor",
+        lambda: SimpleNamespace(get_specs=lambda: {"vram_total": 24, "ram_total": 32}),
+    )
     result = CliRunner().invoke(cli.cli, ["plan", "model-7b", "--context", "8192", "--json"])
     assert result.exit_code == 0, result.output
     data = json.loads(result.stdout)
@@ -41,6 +47,9 @@ def test_hardware_plan_json_keeps_estimates_and_unknown_identity_explicit():
     assert data["estimate_provenance"]["kind"] == "heuristic"
     assert "supported context" in data["estimate_provenance"]["limitation"]
     assert data["plans"]
+    # Additive quantization picks against detected hardware.
+    assert data["quant_picks"]["speed_aware"]["quant"] == "Q4_K_M"
+    assert data["quant_picks"]["quality_max"]["quant"] == "Q8_0"
 
 
 def test_comparison_uses_saved_export_order_without_hardware_or_network(tmp_path, monkeypatch):

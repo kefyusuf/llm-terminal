@@ -139,6 +139,10 @@ def select_best_quant(
     Tries quantizations from Q8_0 (best quality) down to Q2_K (smallest).
     First tries GPU-only, then GPU+CPU offload, then CPU-only.
 
+    This maximizes *quality*, not speed: a larger high quant can fit yet run
+    slower than a smaller one. For a throughput-aware pick use
+    :func:`select_speed_aware_quant`.
+
     Returns:
         ``(quant_name, total_size_gb, mode)`` where mode is ``"GPU"``,
         ``"GPU+CPU"``, or ``"CPU"``. Returns ``None`` if nothing fits.
@@ -157,6 +161,60 @@ def select_best_quant(
             return qi.name, size, "CPU"
 
     return None
+
+
+def select_speed_aware_quant(
+    param_count_gb: float,
+    vram_gb: float,
+    ram_gb: float,
+    min_quality_rank: int = 5,
+    context_overhead: float = CONTEXT_OVERHEAD_GB,
+) -> tuple[str, float, str] | None:
+    """Select the fastest acceptable-quality quantization that fits.
+
+    Unlike :func:`select_best_quant` (highest quality that fits), this avoids
+    a slower "optimal" high quant: among quantizations at or above a quality
+    floor (default rank 5 = Q4_K_M) that fit, it prefers the fastest mode
+    (GPU) and then the smallest size (highest bandwidth-bound throughput).
+    Decode is bandwidth-bound on size, so a smaller acceptable quant is faster.
+
+    Returns:
+        ``(quant_name, total_size_gb, mode)`` or ``None`` if nothing fits.
+    """
+    candidates: list[tuple[int, float, str, str]] = []
+    for qi in QUANT_MULTIPLIERS:
+        if qi.name == "FP16" or qi.quality_rank < min_quality_rank:
+            continue
+        size = qi.size_for_params(param_count_gb) + context_overhead
+        if size <= vram_gb:
+            mode, priority = "GPU", 0
+        elif size <= vram_gb + ram_gb:
+            mode, priority = "GPU+CPU", 1
+        elif size <= ram_gb:
+            mode, priority = "CPU", 2
+        else:
+            continue
+        candidates.append((priority, size, qi.name, mode))
+    if not candidates:
+        return None
+    candidates.sort(key=lambda c: (c[0], c[1]))
+    _priority, size, name, mode = candidates[0]
+    return name, size, mode
+
+
+def estimate_param_count_gb(model_name: str) -> float:
+    """Estimate a model's parameter count (billions) from its name.
+
+    MoE names use the shared-expert heuristic; opaque names fall back to a
+    nominal 8B. Shared by the hardware plan and the quantization selectors.
+    """
+    experts = _EXPERT_PATTERN.search(model_name) if detect_moe(model_name) else None
+    token = _extract_param_token(model_name) if model_name else None
+    if experts:
+        return int(experts.group(1)) * int(experts.group(2)) * 0.85
+    if token:
+        return float(token[:-1])
+    return 8.0
 
 
 # ---------------------------------------------------------------------------
@@ -284,14 +342,7 @@ def plan_hardware_for_model(
     """
     # QuantInfo takes parameter count in billions, not an already quantized
     # footprint. Keep the existing MoE heuristic for shared expert weights.
-    experts = _EXPERT_PATTERN.search(model_name) if detect_moe(model_name) else None
-    token = _extract_param_token(model_name) if model_name else None
-    if experts:
-        params_billions = int(experts.group(1)) * int(experts.group(2)) * 0.85
-    elif token:
-        params_billions = float(token[:-1])
-    else:
-        params_billions = 8.0  # nominal model size when the name is opaque
+    params_billions = estimate_param_count_gb(model_name)
     context_overhead = estimate_context_overhead_gb(target_context)
     plans = []
 
