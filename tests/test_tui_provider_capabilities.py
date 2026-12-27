@@ -1,8 +1,8 @@
 """Regression tests for TUI provider metadata parity."""
 
-from ai_model_explorer import providers
-from ai_model_explorer.providers.capabilities import get_all_provider_capabilities
-from ai_model_explorer.search.search_orchestration import (
+from llm_model_explorer import providers
+from llm_model_explorer.providers.capabilities import get_all_provider_capabilities
+from llm_model_explorer.search.search_orchestration import (
     provider_display_name,
     providers_from_filter,
 )

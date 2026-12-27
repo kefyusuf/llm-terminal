@@ -6,7 +6,7 @@ the fastest acceptable-quality quant (smaller = faster at fixed hardware).
 
 from __future__ import annotations
 
-from ai_model_explorer.core.model_intelligence import (
+from llm_model_explorer.core.model_intelligence import (
     estimate_param_count_gb,
     select_best_quant,
     select_speed_aware_quant,

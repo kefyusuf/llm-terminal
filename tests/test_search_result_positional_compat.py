@@ -1,4 +1,4 @@
-from ai_model_explorer.providers.base import SearchResult
+from llm_model_explorer.providers.base import SearchResult
 
 
 def test_search_result_third_positional_argument_remains_has_more_pages():

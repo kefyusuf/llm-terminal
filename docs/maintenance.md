@@ -88,10 +88,20 @@ To cut a release:
 4. Tag the release commit and push the tag: `git tag -a vX.Y.Z -m "vX.Y.Z"`.
    Tags are the mapping from an installed version back to source; never move
    or delete a published release tag — cut a new patch release instead.
-5. Build release artifacts from the tag with the Package workflow
-   (`workflow_dispatch` on the tag ref) and attach the resulting wheel/sdist
-   to a GitHub Release created for `vX.Y.Z`, using the finalized changelog
-   section as the release notes.
+5. Create a GitHub Release for `vX.Y.Z` using the finalized changelog section
+   as the release notes. Publishing the Release triggers the `Release` workflow
+   (`.github/workflows/release.yml`), which builds the wheel/sdist from the tag,
+   runs `twine check`, and publishes to PyPI as `llm-model-explorer` via trusted
+   publishing (OIDC, no stored token). The Package workflow remains the
+   build/install qualification gate; `workflow_dispatch` on the Release workflow
+   builds distributions for inspection without publishing.
+
+One-time PyPI setup (trusted publishing): on pypi.org, register the repository
+`kefyusuf/llm-terminal` as a trusted publisher for the `llm-model-explorer`
+project with workflow `release.yml` (GitHub Actions, OIDC). The distribution
+name `ai-model-explorer` is owned by an unrelated PyPI project (which also
+installs the `ai_model_explorer` import package) and must not be used. No API
+token is stored in the repository.
 
 ## README Rules
 

@@ -3,7 +3,7 @@
 Saved runtime facts can add an independent [metadata memory scenario](metadata-memory-scenarios.md)
 to `plan --json`; existing quantization plans and recommendation scoring remain unchanged.
 
-`ai-model-explorer-cli search QUERY --provider huggingface --json` adds a schema-1
+`llm-model-explorer-cli search QUERY --provider huggingface --json` adds a schema-1
 object without changing the existing search table or `recommend --json` array.
 Fields include `kind: search`, query/provider/limit/sort, selected model records
 and legacy provider error strings. Partial models and errors can coexist; a
@@ -19,9 +19,9 @@ application settings. Model identities and upstream metadata can themselves be
 private; this is not the redacted `doctor` contract.
 
 ```console
-ai-model-explorer-cli search qwen --provider huggingface --limit 10 --json > search.json
-ai-model-explorer-cli compare --input search.json owner/model-one owner/model-two --json
-ai-model-explorer-cli plan model-7b --context 8192 --json
+llm-model-explorer-cli search qwen --provider huggingface --limit 10 --json > search.json
+llm-model-explorer-cli compare --input search.json owner/model-one owner/model-two --json
+llm-model-explorer-cli plan model-7b --context 8192 --json
 ```
 
 Comparison selects between two and eight distinct IDs from the saved schema-1

@@ -11,7 +11,7 @@ import types
 
 import pytest
 
-from ai_model_explorer.core import hardware
+from llm_model_explorer.core import hardware
 
 
 class _FakeKey:

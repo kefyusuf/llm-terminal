@@ -41,7 +41,7 @@ def _metadata(path, kind):
     if len(metadata.get_all("Name", [])) != 1 or len(metadata.get_all("Version", [])) != 1:
         raise ValueError("candidate identity metadata is missing or ambiguous")
     if (canonicalize_name(metadata["Name"]) != name or Version(metadata["Version"]) != version
-        or name != "ai-model-explorer"):
+        or name != "llm-model-explorer"):
         raise ValueError("candidate filename and metadata do not match")
     return str(name), str(version)
 

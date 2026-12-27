@@ -33,11 +33,11 @@ def _specs() -> dict[str, object]:
 
 def test_nested_text_nodes_do_not_pollute_pull_counts():
     with (
-        patch("ai_model_explorer.providers.ollama_provider.get_session") as get_session,
-        patch("ai_model_explorer.providers.ollama_provider.get_ollama_model_metadata", return_value=None),
+        patch("llm_model_explorer.providers.ollama_provider.get_session") as get_session,
+        patch("llm_model_explorer.providers.ollama_provider.get_ollama_model_metadata", return_value=None),
     ):
         get_session.return_value.get.return_value = FakeResponse()
-        from ai_model_explorer.providers.ollama_provider import search_ollama_models
+        from llm_model_explorer.providers.ollama_provider import search_ollama_models
 
         results, errors, has_more = search_ollama_models("*", _specs(), [])
 

@@ -49,7 +49,7 @@ owned-service shutdown, backup and removal procedures for recovery tasks.
 Copy one record per consenting participant. Use an opaque participant ID, not
 their name, contact details, home-directory paths or credentials. Do not request
 raw provider logs, private model identities or unrelated files. Optional
-`ai-model-explorer-cli doctor --offline --json` output must be reviewed by the
+`llm-model-explorer-cli doctor --offline --json` output must be reviewed by the
 participant before submission; follow [doctor privacy limits](doctor.md).
 
 ```text

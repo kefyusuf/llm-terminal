@@ -1,4 +1,4 @@
-from ai_model_explorer.results.results_presenter import (
+from llm_model_explorer.results.results_presenter import (
     download_cell_markup,
     fit_cell_markup,
     installed_cell_markup,

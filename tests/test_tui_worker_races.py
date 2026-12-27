@@ -8,11 +8,11 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from ai_model_explorer.app.download_controller import DownloadController
-from ai_model_explorer.app.download_tracker import DownloadTracker
-from ai_model_explorer.app.search_controller import SearchController
-from ai_model_explorer.app.status_bar import StatusController
-from ai_model_explorer.downloads.manager import DownloadManager as BackendDownloadManager
+from llm_model_explorer.app.download_controller import DownloadController
+from llm_model_explorer.app.download_tracker import DownloadTracker
+from llm_model_explorer.app.search_controller import SearchController
+from llm_model_explorer.app.status_bar import StatusController
+from llm_model_explorer.downloads.manager import DownloadManager as BackendDownloadManager
 
 
 class _FakeWidget:
@@ -122,7 +122,7 @@ def test_search_worker_uses_captured_page_and_size(monkeypatch):
         def get_specs(self):
             return {}
 
-    monkeypatch.setattr("ai_model_explorer.search.search_orchestrator.SearchOrchestrator", FakeOrchestrator)
+    monkeypatch.setattr("llm_model_explorer.search.search_orchestrator.SearchOrchestrator", FakeOrchestrator)
 
     controller = object.__new__(SearchController)
     controller.state = SimpleNamespace(active_id=7, current_page=99, page_size=3)

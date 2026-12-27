@@ -1,5 +1,5 @@
-from ai_model_explorer.app.download_status_text import state_markup_from_state_and_label
-from ai_model_explorer.downloads.download_status import (
+from llm_model_explorer.app.download_status_text import state_markup_from_state_and_label
+from llm_model_explorer.downloads.download_status import (
     is_active_state,
     label_for_state,
     map_service_job_status,

@@ -306,7 +306,7 @@ def test_verify_runs_expected_commands_in_order(tmp_path, monkeypatch):
         [
             str(tmp_path / ".venv" / "Scripts" / "python.exe"),
             "-c",
-            "import ai_model_explorer.main, ai_model_explorer.app; print('import-ok')",
+            "import llm_model_explorer.main, llm_model_explorer.app; print('import-ok')",
         ],
         [str(tmp_path / ".venv" / "Scripts" / "python.exe"), "-m", "ruff", "check", "."],
     ]
@@ -350,7 +350,7 @@ def test_smoke_runs_cli_system_check(tmp_path, monkeypatch):
     monkeypatch.setattr(dev.subprocess, "run", _fake_run)
 
     assert dev.smoke() == 0
-    assert calls[0][0] == [str(venv_python), "-m", "ai_model_explorer.cli", "system"]
+    assert calls[0][0] == [str(venv_python), "-m", "llm_model_explorer.cli", "system"]
     assert calls[0][2]["timeout"] == 10
 
 
@@ -375,7 +375,7 @@ def test_smoke_runs_api_health_check(tmp_path, monkeypatch):
     monkeypatch.setattr(dev.subprocess, "run", _fake_run)
 
     assert dev.smoke() == 0
-    assert calls[1][0] == [str(venv_python), "-m", "ai_model_explorer.api_server"]
+    assert calls[1][0] == [str(venv_python), "-m", "llm_model_explorer.api_server"]
     assert calls[1][2]["timeout"] == 15
     assert calls[1][2]["env"]["AIMODEL_SMOKE"] == "1"
 
@@ -401,7 +401,7 @@ def test_smoke_runs_tui_smoke_check(tmp_path, monkeypatch):
     monkeypatch.setattr(dev.subprocess, "run", _fake_run)
 
     assert dev.smoke() == 0
-    assert calls[2][0] == [str(venv_python), "-m", "ai_model_explorer.main"]
+    assert calls[2][0] == [str(venv_python), "-m", "llm_model_explorer.main"]
     assert calls[2][2]["timeout"] == 45
     assert calls[2][2]["env"]["AIMODEL_SMOKE"] == "1"
 
@@ -421,7 +421,7 @@ def test_smoke_runs_inprocess_download_manager_check(tmp_path, monkeypatch):
     monkeypatch.setattr(dev.subprocess, "run", fake_run)
 
     assert dev.smoke() == 0
-    assert calls[3][0] == [str(venv_python), "-m", "ai_model_explorer.downloads.manager"]
+    assert calls[3][0] == [str(venv_python), "-m", "llm_model_explorer.downloads.manager"]
     assert calls[3][1] == tmp_path
     assert calls[3][2]["timeout"] == 15
     assert calls[3][2]["env"]["AIMODEL_SMOKE"] == "1"

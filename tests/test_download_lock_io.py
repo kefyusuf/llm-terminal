@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import threading
 
-from ai_model_explorer.downloads import backends
-from ai_model_explorer.downloads.manager import DownloadManager
+from llm_model_explorer.downloads import backends
+from llm_model_explorer.downloads.manager import DownloadManager
 
 MODEL = {"source": "Ollama", "name": "test:latest"}
 
@@ -96,7 +96,7 @@ def test_close_active_ollama_sessions_closes_registered_sessions():
 def test_manager_shutdown_closes_active_ollama_sessions(tmp_path, monkeypatch):
     calls: list[bool] = []
     monkeypatch.setattr(
-        "ai_model_explorer.downloads.manager.close_active_ollama_sessions",
+        "llm_model_explorer.downloads.manager.close_active_ollama_sessions",
         lambda: calls.append(True),
     )
     manager = _make_manager(tmp_path, backend=lambda *args: None)

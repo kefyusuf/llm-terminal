@@ -1,6 +1,6 @@
 """Reset all download states and clear cache"""
 
-from ai_model_explorer.core import cache_db
+from llm_model_explorer.core import cache_db
 
 # Initialize and cleanup cache
 cache_db.init_db()

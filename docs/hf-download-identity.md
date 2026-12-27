@@ -85,7 +85,7 @@ The SDK child requires a contained regular selected file after download and
 matches known byte count and upstream SHA-256 before reporting completion.
 This validates transfer identity, not model format or inference compatibility.
 
-`ai-model-explorer-cli download-plan REPOSITORY FILENAME --json` obtains current upstream
+`llm-model-explorer-cli download-plan REPOSITORY FILENAME --json` obtains current upstream
 metadata and emits schema version 1 with `allowed`, `status`, warnings, declared
 metadata and local paths. It does not enqueue or download. A successful JSON
 command can contain a blocked plan; automation must inspect `allowed`. Offline

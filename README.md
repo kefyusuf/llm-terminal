@@ -2,7 +2,7 @@
 
 AI Model Explorer is a terminal-first workspace for discovering, scoring, comparing, and downloading local LLM models across Ollama, Hugging Face, LM Studio, Docker Model Runner, and MLX.
 
-> **Measured (2026-12-15):** 133 `test_*.py` files (803 test functions, 1040 collected tests) · branch coverage 82% (2026-12-13), with an 80% merge floor — recorded under [Installation](#installation) · MIT · CI on `main`: [ci.yml](.github/workflows/ci.yml) · [live.yml](.github/workflows/live.yml) · [package.yml](.github/workflows/package.yml) · startup and provider-discovery latency are measured in [docs/startup-measurements.md](docs/startup-measurements.md) and [docs/provider-discovery.md](docs/provider-discovery.md) · one ADR in [docs/adr/](docs/adr/) · `pyproject.toml` says `1.0.1`, no GitHub Release has been published from that version yet.
+> **Measured (2026-12-15):** 133 `test_*.py` files (803 test functions, 1040 collected tests) · branch coverage 82% (2026-12-13), with an 80% merge floor — recorded under [Installation](#installation) · MIT · CI on `main`: [ci.yml](.github/workflows/ci.yml) · [live.yml](.github/workflows/live.yml) · [package.yml](.github/workflows/package.yml) · startup and provider-discovery latency are measured in [docs/startup-measurements.md](docs/startup-measurements.md) and [docs/provider-discovery.md](docs/provider-discovery.md) · one ADR in [docs/adr/](docs/adr/) · `pyproject.toml` says `2.0.0`; the PyPI distribution is `llm-model-explorer` (the obvious name `ai-model-explorer` is taken by an unrelated project), published via trusted publishing on a GitHub Release.
 
 This is a tooling repository: it answers "which local model fits this machine" for me, in Python, and it is not a service I run for other people. The production-facing work in my profile is the PHP/Laravel and Go repositories; this one is where the same discipline (evidence in CI, ADRs, a security policy) is applied to a tool rather than to a product.
 
@@ -105,7 +105,7 @@ Rich terminal commands for system information, search, fit analysis, recommendat
 
 CLI search/fit/recommend provider failures are printed to **stderr**. `recommend --json` keeps stdout as valid JSON for scripting.
 
-Run `ai-model-explorer-cli doctor --json` for shareable storage, runtime and TLS diagnostics, or add `--offline` to skip network probes. The default total network wait budget is three seconds. See [doctor diagnostics](docs/doctor.md) for exit codes, privacy and troubleshooting.
+Run `llm-model-explorer-cli doctor --json` for shareable storage, runtime and TLS diagnostics, or add `--offline` to skip network probes. The default total network wait budget is three seconds. See [doctor diagnostics](docs/doctor.md) for exit codes, privacy and troubleshooting.
 
 Model quality, throughput, fit and context scores are heuristic estimates. CLI `scores`, TUI comparison and additive REST/recommendation JSON provenance explain their inputs and defaults. The context score is a model-size proxy, not supported token capacity. See [score estimates](docs/score-estimates.md).
 
@@ -150,6 +150,22 @@ The TUI can reuse a matching stale search-cache entry when a live search is unav
 
 ## Installation
 
+### Quickstart
+
+Install from PyPI and run (Python 3.10-3.14):
+
+```bash
+pip install llm-model-explorer
+llm-model-explorer             # Textual TUI
+llm-model-explorer-cli --help  # scriptable CLI
+llm-model-explorer-api         # localhost REST API
+```
+
+The PyPI distribution is `llm-model-explorer`. The name `ai-model-explorer`
+belongs to an unrelated project — installing it gives you a different tool.
+
+### From source (development)
+
 ```bash
 git clone https://github.com/kefyusuf/llm-terminal
 cd llm-terminal
@@ -187,34 +203,34 @@ The current verify baseline contains **881 tests** (880 passing, 1 skipped).
 ### TUI
 
 ```bash
-.venv/Scripts/python.exe -m ai_model_explorer.main  # Windows
+.venv/Scripts/python.exe -m llm_model_explorer.main  # Windows
 # or
-.venv/bin/python -m ai_model_explorer.main  # Linux/macOS
+.venv/bin/python -m llm_model_explorer.main  # Linux/macOS
 ```
 
 Installed entry point:
 
 ```bash
-ai-model-explorer
+llm-model-explorer
 ```
 
 ### CLI
 
 ```bash
-ai-model-explorer-cli system
-ai-model-explorer-cli search "llama" -n 5
-ai-model-explorer-cli fit --perfect -n 5
-ai-model-explorer-cli recommend -u coding
-ai-model-explorer-cli recommend -u coding --json
-ai-model-explorer-cli plan "llama-3-8b"
-ai-model-explorer-cli scores "llama-70b"
+llm-model-explorer-cli system
+llm-model-explorer-cli search "llama" -n 5
+llm-model-explorer-cli fit --perfect -n 5
+llm-model-explorer-cli recommend -u coding
+llm-model-explorer-cli recommend -u coding --json
+llm-model-explorer-cli plan "llama-3-8b"
+llm-model-explorer-cli scores "llama-70b"
 ```
 
 ### REST API
 
 ```bash
-python -m ai_model_explorer.api_server
-python -m ai_model_explorer.api_server --port 9000
+python -m llm_model_explorer.api_server
+python -m llm_model_explorer.api_server --port 9000
 ```
 
 ## Configuration
@@ -268,7 +284,7 @@ AIMODEL_THEME=nord
 
 ```text
 llm-terminal/
-  src/ai_model_explorer/    # Single-namespace application package (src layout)
+  src/llm_model_explorer/    # Single-namespace application package (src layout)
     main.py                   # Primary TUI entry point
     tui_app.py                # Textual application shell composing app/ controllers
     cli.py                    # Click CLI
@@ -282,7 +298,7 @@ llm-terminal/
     downloads/                # In-process manager, provider backends, history/preflight helpers
   requirements/             # Dependency intent + committed Windows/Linux locks
   scripts/                  # Dev/release/maintenance tools
-  src/ai_model_explorer/terminal_ui/  # Theme/style assets
+  src/llm_model_explorer/terminal_ui/  # Theme/style assets
   tests/                    # Deterministic tests + optional live tests
   docs/                     # Maintained project/process documentation
   .planning/                # Active roadmap and current codebase baseline
@@ -329,7 +345,7 @@ Documentation maintenance rules are in `docs/maintenance.md`.
 
 ## Notes
 
-- `src/ai_model_explorer/terminal_ui/` is not the primary application entry point; it mainly contains theme/style assets plus isolated legacy internals.
+- `src/llm_model_explorer/terminal_ui/` is not the primary application entry point; it mainly contains theme/style assets plus isolated legacy internals.
 - Runtime databases, logs and Hugging Face model files use OS-specific per-user application-data locations by default; configuration can override them.
 - Download workers belong to the TUI process; history persists after downloads stop on app exit.
 - REST API binds to `127.0.0.1:8787` by default and is intended for local use.

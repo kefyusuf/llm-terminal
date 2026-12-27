@@ -10,10 +10,10 @@ from unittest.mock import MagicMock
 import pytest
 from textual.widgets import DataTable, Input, Select
 
-from ai_model_explorer import tui_app
-from ai_model_explorer.app.widgets import SystemInfoWidget
-from ai_model_explorer.providers import SearchResult
-from ai_model_explorer.tui_app import AIModelViewer
+from llm_model_explorer import tui_app
+from llm_model_explorer.app.widgets import SystemInfoWidget
+from llm_model_explorer.providers import SearchResult
+from llm_model_explorer.tui_app import AIModelViewer
 
 SPECS = {
     "cpu_name": "Detected CPU",
@@ -45,14 +45,14 @@ async def wait_until(predicate, *, timeout=STARTUP_TIMEOUT, interval=0.01):
 def configure(monkeypatch, cached=None):
     monkeypatch.delenv("AIMODEL_SMOKE", raising=False)
     monkeypatch.setattr(
-        "ai_model_explorer.app.search_controller.get_provider_filter_labels", lambda: ["Ollama", "Hugging Face"]
+        "llm_model_explorer.app.search_controller.get_provider_filter_labels", lambda: ["Ollama", "Hugging Face"]
     )
     # Keep an unrelated startup failure from racing the hardware-status assertions.
-    monkeypatch.setattr("ai_model_explorer.app.download_tracker.DownloadManager",
+    monkeypatch.setattr("llm_model_explorer.app.download_tracker.DownloadManager",
                         lambda: MagicMock(list_jobs=lambda **kwargs: []))
     monkeypatch.setattr(tui_app.cache_db, "get_hardware_snapshot", lambda: cached)
     monkeypatch.setattr(tui_app.cache_db, "set_hardware_snapshot", lambda specs: None)
-    monkeypatch.setattr("ai_model_explorer.app.download_controller.DownloadController.request_poll", lambda self, force=False: None)
+    monkeypatch.setattr("llm_model_explorer.app.download_controller.DownloadController.request_poll", lambda self, force=False: None)
 
 
 @pytest.mark.parametrize("cached", [None, dict(SPECS, cpu_name="Cached CPU")])
@@ -78,8 +78,8 @@ def test_hardware_probe_leaves_mounted_input_and_cached_header_usable(monkeypatc
         assert threading.get_ident() != ui_thread, "process scan ran on UI thread"
         return True
 
-    monkeypatch.setattr("ai_model_explorer.app.status_bar.HardwareMonitor", SlowMonitor)
-    monkeypatch.setattr("ai_model_explorer.app.status_bar.check_ollama_running", check_running)
+    monkeypatch.setattr("llm_model_explorer.app.status_bar.HardwareMonitor", SlowMonitor)
+    monkeypatch.setattr("llm_model_explorer.app.status_bar.check_ollama_running", check_running)
 
     async def run():
         app = AIModelViewer()
@@ -148,7 +148,7 @@ def test_concurrent_workers_reuse_one_hardware_initialization(monkeypatch):
             entered.set()
             release.wait(30)
 
-    monkeypatch.setattr("ai_model_explorer.app.status_bar.HardwareMonitor", SlowMonitor)
+    monkeypatch.setattr("llm_model_explorer.app.status_bar.HardwareMonitor", SlowMonitor)
     app = AIModelViewer()
     try:
         with ThreadPoolExecutor(max_workers=2) as pool:
@@ -179,8 +179,8 @@ def test_failed_hardware_initialization_reports_pending_retry_and_recovers(monke
         def get_specs(self):
             return SPECS.copy()
 
-    monkeypatch.setattr("ai_model_explorer.app.status_bar.HardwareMonitor", RecoveringMonitor)
-    monkeypatch.setattr("ai_model_explorer.app.status_bar.check_ollama_running", lambda: False)
+    monkeypatch.setattr("llm_model_explorer.app.status_bar.HardwareMonitor", RecoveringMonitor)
+    monkeypatch.setattr("llm_model_explorer.app.status_bar.check_ollama_running", lambda: False)
 
     async def run():
         app = AIModelViewer()
@@ -215,7 +215,7 @@ def test_hardware_failure_in_user_workers_keeps_application_open(monkeypatch, op
             threading.Event().wait(worker_delay)
         raise OSError("private probe path")
 
-    monkeypatch.setattr("ai_model_explorer.app.status_bar.HardwareMonitor", unavailable)
+    monkeypatch.setattr("llm_model_explorer.app.status_bar.HardwareMonitor", unavailable)
 
     async def run():
         app = AIModelViewer()

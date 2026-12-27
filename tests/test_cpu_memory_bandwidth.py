@@ -6,9 +6,9 @@ GPU/GPU+CPU modes are unchanged; MoE active-weight sizing (#269) still applies.
 
 from __future__ import annotations
 
-from ai_model_explorer.core import hardware
-from ai_model_explorer.core.memory_bandwidth import measure_memory_bandwidth_gb_s
-from ai_model_explorer.core.scoring import estimate_tok_per_s, score_model
+from llm_model_explorer.core import hardware
+from llm_model_explorer.core.memory_bandwidth import measure_memory_bandwidth_gb_s
+from llm_model_explorer.core.scoring import estimate_tok_per_s, score_model
 
 GPU = "NVIDIA GeForce RTX 4090"  # 1008 GB/s lookup
 
@@ -26,7 +26,7 @@ class TestProbe:
         def boom(*a, **k):
             raise OSError("no memory")
 
-        monkeypatch.setattr("ai_model_explorer.core.memory_bandwidth.ctypes.create_string_buffer", boom)
+        monkeypatch.setattr("llm_model_explorer.core.memory_bandwidth.ctypes.create_string_buffer", boom)
         assert measure_memory_bandwidth_gb_s() is None
 
 
@@ -103,7 +103,7 @@ class TestScoreModelCpu:
 class TestHardwareSpecs:
     def test_specs_include_memory_bandwidth(self, monkeypatch):
         monkeypatch.setattr(
-            "ai_model_explorer.core.memory_bandwidth.measure_memory_bandwidth_gb_s",
+            "llm_model_explorer.core.memory_bandwidth.measure_memory_bandwidth_gb_s",
             lambda *a, **k: 42.0,
         )
         monitor = hardware.HardwareMonitor.__new__(hardware.HardwareMonitor)
@@ -111,14 +111,14 @@ class TestHardwareSpecs:
         assert monitor._memory_bandwidth_gb_s() == 42.0
         # Cached: a second call does not re-probe.
         monkeypatch.setattr(
-            "ai_model_explorer.core.memory_bandwidth.measure_memory_bandwidth_gb_s",
+            "llm_model_explorer.core.memory_bandwidth.measure_memory_bandwidth_gb_s",
             lambda *a, **k: 99.0,
         )
         assert monitor._memory_bandwidth_gb_s() == 42.0
 
     def test_probe_failure_caches_zero(self, monkeypatch):
         monkeypatch.setattr(
-            "ai_model_explorer.core.memory_bandwidth.measure_memory_bandwidth_gb_s",
+            "llm_model_explorer.core.memory_bandwidth.measure_memory_bandwidth_gb_s",
             lambda *a, **k: None,
         )
         monitor = hardware.HardwareMonitor.__new__(hardware.HardwareMonitor)

@@ -6,9 +6,9 @@ import json
 
 import pytest
 
-import ai_model_explorer.providers.hf_provider as hf_provider
-import ai_model_explorer.providers.ollama_provider as ollama_provider
-from ai_model_explorer import cli as cli_module
+import llm_model_explorer.providers.hf_provider as hf_provider
+import llm_model_explorer.providers.ollama_provider as ollama_provider
+from llm_model_explorer import cli as cli_module
 
 
 class StubMonitor:
@@ -181,7 +181,7 @@ def test_recommend_json_remains_valid_at_narrow_terminal_width(monkeypatch):
     from click.testing import CliRunner
     from rich.console import Console
 
-    from ai_model_explorer.core.scoring import enrich_result_with_scores
+    from llm_model_explorer.core.scoring import enrich_result_with_scores
 
     _patch_common(monkeypatch)
     monkeypatch.setattr(cli_module, "console", Console(width=30, color_system=None))

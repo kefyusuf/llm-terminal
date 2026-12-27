@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import socket
 
-from ai_model_explorer import api_server
+from llm_model_explorer import api_server
 
 
 def test_api_health_smoke_does_not_repeat_hardware_probe(monkeypatch):

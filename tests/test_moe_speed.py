@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from ai_model_explorer.core.scoring import (
+from llm_model_explorer.core.scoring import (
     compute_fit_score,
     estimate_tok_per_s,
     moe_active_size_gb,

@@ -1,6 +1,6 @@
 import time
 
-from ai_model_explorer.search.search_cache import SearchCache
+from llm_model_explorer.search.search_cache import SearchCache
 
 
 def test_search_cache_returns_entry_when_fresh_and_compatible():

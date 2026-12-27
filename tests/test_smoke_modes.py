@@ -1,7 +1,7 @@
 import asyncio
 
-from ai_model_explorer import api_server, main
-from ai_model_explorer.tui_app import AIModelViewer
+from llm_model_explorer import api_server, main
+from llm_model_explorer.tui_app import AIModelViewer
 
 
 def test_main_smoke_mode_exits_cleanly(monkeypatch):

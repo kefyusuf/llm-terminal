@@ -1,6 +1,6 @@
-from ai_model_explorer.providers import SearchResult
-from ai_model_explorer.search import search_orchestrator
-from ai_model_explorer.search.search_orchestrator import SearchOrchestrator
+from llm_model_explorer.providers import SearchResult
+from llm_model_explorer.search import search_orchestrator
+from llm_model_explorer.search.search_orchestrator import SearchOrchestrator
 
 
 class StubMonitor:

@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from ai_model_explorer.core.artifacts import hf_artifact_metadata
-from ai_model_explorer.downloads.store import DownloadStore
+from llm_model_explorer.core.artifacts import hf_artifact_metadata
+from llm_model_explorer.downloads.store import DownloadStore
 
 
 def queued(store, root):

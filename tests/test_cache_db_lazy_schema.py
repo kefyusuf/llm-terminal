@@ -4,13 +4,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-from ai_model_explorer.core import cache_db
+from llm_model_explorer.core import cache_db
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def _use_cache_path(monkeypatch, db_path):
-    monkeypatch.setattr("ai_model_explorer.config.settings.cache_db_path", db_path)
+    monkeypatch.setattr("llm_model_explorer.config.settings.cache_db_path", db_path)
     monkeypatch.setattr(cache_db, "_cache_db_path", db_path)
     cache_db._close_conn()
 
@@ -41,9 +41,9 @@ def test_importing_ollama_provider_does_not_touch_the_cache(tmp_path):
     db_path = tmp_path / "never" / "cache.db"
     code = (
         "from pathlib import Path\n"
-        f"import ai_model_explorer.config as config\n"
+        f"import llm_model_explorer.config as config\n"
         f"config.settings.cache_db_path = Path({str(db_path)!r})\n"
-        "import ai_model_explorer.providers.ollama_provider\n"
+        "import llm_model_explorer.providers.ollama_provider\n"
     )
     subprocess.run([sys.executable, "-c", code], cwd=ROOT, check=True)
     assert not db_path.parent.exists()
