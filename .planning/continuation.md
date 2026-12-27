@@ -6,7 +6,7 @@ default); do not reconstruct it here.
 
 ## Baseline
 
-- Main revision: `209c9d195649e7fb81eeed8647d094b580d39203` (#284)
+- Main revision: `f711dcb5debdc6101fb06aac97e00c89cb39b110` (#287)
 - Date: 2026-12-27
 
 ## House rules
@@ -25,12 +25,13 @@ Direction decided 2026-12-27: **personal excellence** (see roadmap). The
 competitive analysis found the speed formula already matches the traction
 leader; the gap is distribution/corpus/community, so the chosen path is
 accuracy + a measurement-first personal loop, not a flywheel operation.
-All six core accuracy items DONE: (1) MoE-aware speed #269; (2) CPU
-bandwidth roofline #272; (3) context-aware fit verdict (facts path) #275;
-(4) calibration loop #278; (5) Windows AMD/Intel detection #281;
-(6) speed-aware quantization selection #284. Only follow-up (3b) wire
-KV/context into search-result scores remains. All December-audit issues
-(#187–#200, #217–#220) remain closed.
+Accuracy backlog COMPLETE — all six core items plus follow-up 3b:
+(1) MoE-aware speed #269; (2) CPU bandwidth roofline #272; (3) context-aware
+fit verdict (facts path) #275; (4) calibration loop #278; (5) Windows
+AMD/Intel detection #281; (6) speed-aware quantization selection #284;
+(3b) KV/context-aware search-result fit/context scores #287. No accuracy
+backlog items remain. All December-audit issues (#187–#200, #217–#220)
+remain closed.
 
 Recently completed: #238–#253 (December audit round), `v1.0.1` tagged;
 #256–#261 (2026-12-26 security/dependency round): Windows locks
@@ -58,7 +59,8 @@ content landed via #201–#209).
 
 ## Next step
 
-Core accuracy backlog complete. Optional follow-up 3b: wire KV/context
-into search-result fit/context scores (needs a target-context config and
-provider facts plumbing; only Ollama-declared models carry architecture
-facts). Otherwise pick the next issue-sized item.
+The personal-excellence accuracy direction is fully delivered (items 1–6
+plus follow-up 3b); no accuracy backlog items remain. Pick the next
+issue-sized item with the maintainer (e.g. further measured-calibration
+coverage, docs, or a new direction) — start it as a fresh GitHub issue
+with acceptance criteria, then a small PR with exact-head CI evidence.
