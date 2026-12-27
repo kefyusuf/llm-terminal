@@ -326,9 +326,29 @@ def recommend(limit, use_case, output_json):
 def plan(model_name, context, json_output=False, facts_path=None, concurrency=1,
          gpu_weight_percent=100, kv_type="fp16", kv_device="gpu", overhead_mib=256):
     """Show hardware requirements for MODEL_NAME across quantization levels."""
-    from ai_model_explorer.core.model_intelligence import plan_hardware_for_model
+    from ai_model_explorer.core.hardware import HardwareMonitor
+    from ai_model_explorer.core.model_intelligence import (
+        estimate_param_count_gb,
+        plan_hardware_for_model,
+        select_best_quant,
+        select_speed_aware_quant,
+    )
 
     plans = plan_hardware_for_model(model_name, target_context=context)
+
+    def _pick_dict(pick):
+        if pick is None:
+            return None
+        quant, size, mode = pick
+        return {"quant": quant, "size_gb": round(size, 1), "mode": mode}
+
+    hw = HardwareMonitor().get_specs()
+    param_gb = estimate_param_count_gb(model_name)
+    vram_gb, ram_gb = hw.get("vram_total", 0), hw.get("ram_total", 0)
+    quant_picks = {
+        "quality_max": _pick_dict(select_best_quant(param_gb, vram_gb, ram_gb)),
+        "speed_aware": _pick_dict(select_speed_aware_quant(param_gb, vram_gb, ram_gb)),
+    }
     metadata_plan = None
     context_fit = None
     if facts_path:
@@ -357,6 +377,7 @@ def plan(model_name, context, json_output=False, facts_path=None, concurrency=1,
         _emit_json({"schema_version": 1, "kind": "hardware_plan", "model_name": model_name,
                     "requested_context": context, "artifact_metadata": None, "plans": plans,
                     "metadata_plan": metadata_plan, "context_aware_fit": context_fit,
+                    "quant_picks": quant_picks,
                     "estimate_provenance": {
                         "kind": "heuristic", "weight_size": "model_name_estimate",
                         "context_overhead": "legacy_context_formula",
@@ -382,6 +403,12 @@ def plan(model_name, context, json_output=False, facts_path=None, concurrency=1,
         )
 
     console.print(table)
+    if quant_picks["quality_max"]:
+        q = quant_picks["quality_max"]
+        console.print(f"Quality-max pick (highest quality that fits): {q['quant']} ({q['size_gb']} GB, {q['mode']})")
+    if quant_picks["speed_aware"]:
+        q = quant_picks["speed_aware"]
+        console.print(f"Speed-aware pick (fastest acceptable quality): {q['quant']} ({q['size_gb']} GB, {q['mode']})")
     if metadata_plan:
         console.print(f"Saved metadata scenario: {metadata_plan['status']}; runtime allocation was not measured.")
     if context_fit:
