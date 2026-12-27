@@ -107,6 +107,8 @@ process in `docs/maintenance.md`.
 
 ### Fixed
 
+- Windows AMD/Intel GPU detection: `rocm-smi`/`lspci` are Linux-only, so Windows AMD Radeon and Intel Arc adapters (and NVIDIA without pynvml) were missed and fell back to CPU. A pure-stdlib fallback now reads the display-class registry (`DriverDesc` + `HardwareInformation.qwMemorySize`) to detect the adapter, classify the vendor, and populate total VRAM (free approximated as total — the registry has no free counter). Runs only when no tool-based path detected a GPU; existing NVIDIA/Linux/Apple paths unchanged.
+
 - Leave download jobs queued until a worker slot is available, so saturated-queue cancellation completes immediately; reuse completed slots and preserve unclaimed jobs during shutdown.
 
 - Normalize legacy download IDs atomically by removing duplicate loser records before updating the retained ID; preserve the existing newest-record selection and roll back all changes if normalization fails.

@@ -49,6 +49,60 @@ def get_real_cpu_name():
     return platform.processor()
 
 
+# Windows display-adapter class GUID (display adapters).
+_WINDOWS_DISPLAY_CLASS = r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}"
+
+
+def windows_gpu_names() -> list[tuple[str, int | None]]:
+    """Return ``(name, vram_bytes_or_None)`` for Windows display adapters.
+
+    Reads the display-class registry (``DriverDesc`` and
+    ``HardwareInformation.qwMemorySize``) with pure-stdlib ``winreg`` — no
+    external tools. Read-only and fails soft: returns ``[]`` on non-Windows
+    or any error. VRAM is the adapter's total memory size; the registry has
+    no free-memory counter.
+    """
+    if platform.system() != "Windows":
+        return []
+    try:
+        import winreg
+    except ImportError:  # pragma: no cover - non-Windows Python builds
+        return []
+    adapters: list[tuple[str, int | None]] = []
+    try:
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, _WINDOWS_DISPLAY_CLASS) as key:
+            index = 0
+            while True:
+                try:
+                    subkey_name = winreg.EnumKey(key, index)
+                except OSError:
+                    break
+                index += 1
+                if not subkey_name.isdigit():
+                    continue
+                try:
+                    with winreg.OpenKey(key, subkey_name) as subkey:
+                        try:
+                            name, _ = winreg.QueryValueEx(subkey, "DriverDesc")
+                        except OSError:
+                            continue
+                        if not isinstance(name, str) or not name.strip():
+                            continue
+                        vram: int | None = None
+                        try:
+                            mem, _ = winreg.QueryValueEx(subkey, "HardwareInformation.qwMemorySize")
+                            if isinstance(mem, int) and not isinstance(mem, bool) and mem > 0:
+                                vram = mem
+                        except OSError:
+                            pass
+                        adapters.append((name.strip(), vram))
+                except OSError:
+                    continue
+    except OSError:
+        return []
+    return adapters
+
+
 # ---------------------------------------------------------------------------
 # GPU Vendor Detection
 # ---------------------------------------------------------------------------
@@ -126,6 +180,7 @@ class HardwareMonitor:
         self.cpu_name = get_real_cpu_name()
         self.cpu_cores = _cpu_count()
         self._mem_bandwidth_gb_s: float | None = None
+        self._windows_vram_bytes: int | None = None
 
         # Try NVIDIA first (most common for LLM)
         self._detect_nvidia()
@@ -137,6 +192,16 @@ class HardwareMonitor:
             self._detect_apple()
         if not self.nvidia_available and not self.amd_available and not self.apple_available:
             self._detect_intel()
+        # Windows fallback: rocm-smi/lspci are Linux-only, so AMD/Intel (and
+        # NVIDIA without pynvml) are missed there. Read the display-class
+        # registry only when no tool-based path detected a GPU.
+        if not (
+            self.nvidia_available
+            or self.amd_available
+            or self.apple_available
+            or self.intel_available
+        ):
+            self._detect_windows_gpu()
 
     def _detect_nvidia(self):
         """Detect NVIDIA GPU via pynvml or nvidia_smi without partial state commits."""
@@ -293,6 +358,31 @@ class HardwareMonitor:
         except (FileNotFoundError, OSError, subprocess.SubprocessError, subprocess.TimeoutExpired):
             pass
 
+    def _detect_windows_gpu(self):
+        """Detect a GPU on Windows from the display-class registry.
+
+        rocm-smi/lspci are Linux-only, so Windows AMD/Intel adapters (and
+        NVIDIA when pynvml is unavailable) are otherwise missed. Classifies
+        the first discrete adapter by name and records its total VRAM.
+        """
+        if platform.system() != "Windows":
+            return
+        for name, vram in windows_gpu_names():
+            vendor = detect_gpu_vendor_from_name(name)
+            if vendor not in ("nvidia", "amd", "intel"):
+                continue
+            self.gpu_name = name
+            self.gpu_count = 1
+            if vendor == "nvidia":
+                self.nvidia_available = True
+            elif vendor == "amd":
+                self.amd_available = True
+            else:
+                self.intel_available = True
+            if vram:
+                self._windows_vram_bytes = vram
+            return
+
     def _memory_bandwidth_gb_s(self) -> float:
         """Measured memory copy bandwidth (GB/s), cached per instance; 0.0 on failure.
 
@@ -387,6 +477,16 @@ class HardwareMonitor:
             # Intel Arc — VRAM detection limited, use system RAM as approximation
             info["vram_total"] = 0.0
             info["vram_total_all"] = 0.0
+
+        # Windows registry fallback: total VRAM from the display-class registry
+        # when no tool-based path supplied it. The registry has no free counter,
+        # so free is approximated as total (idle assumption) — documented limit.
+        windows_vram = getattr(self, "_windows_vram_bytes", None)
+        if windows_vram and info["vram_total"] == 0:
+            total_gb = windows_vram / 1024**3
+            info["vram_total"] = total_gb
+            info["vram_total_all"] = total_gb
+            info["vram_free"] = total_gb
 
         return info
 
