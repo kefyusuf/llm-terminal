@@ -183,3 +183,48 @@ def context_aware_fit(
     else:
         result["fit"] = "No Fit"
     return result
+
+
+def kv_aware_fit_score(facts, specs, target_context, mode):
+    """Fit score from KV-inclusive required memory at *target_context*, or None.
+
+    Reuses the gated :func:`memory_scenario` (llama architecture + declared
+    facts). Returns ``(score, required_gb)`` where required memory includes
+    weights + KV cache + reserved overhead; ``None`` when the scenario is not
+    estimable (unsupported architecture/layout, insufficient metadata, or
+    context beyond declared support).
+    """
+    from .scoring import compute_fit_score
+
+    scenario = memory_scenario(facts, requested_context=target_context, kv_device="gpu")
+    if scenario.get("status") != "estimated":
+        return None
+    components = scenario["components"]
+    required_gb = (
+        components["weight_proxy_bytes"]
+        + components["kv_cache_bytes"]
+        + components["reserved_overhead_bytes"]
+    ) / 1024**3
+    vram_gb = float(specs.get("vram_total", 0) or 0)
+    ram_gb = float(specs.get("ram_total", 0) or 0)
+    score = compute_fit_score(required_gb, vram_gb, ram_gb, mode)
+    return score, round(required_gb, 2)
+
+
+def context_capacity_score(facts, target_context):
+    """Context score from declared supported context vs *target_context*, or None.
+
+    A real capacity signal (not a size proxy): full support scores 80-100
+    (headroom bonus), while a target beyond declared support is penalized
+    proportionally. Returns ``(score, declared_context)``; ``None`` when no
+    supported context is declared.
+    """
+    declared = _positive(facts.get("declared_supported_context"))
+    if not declared or target_context <= 0:
+        return None
+    if declared >= target_context:
+        headroom = min(declared / target_context - 1.0, 1.0)
+        score = min(100, 80 + int(headroom * 20))
+    else:
+        score = max(5, int(80 * declared / target_context))
+    return score, declared

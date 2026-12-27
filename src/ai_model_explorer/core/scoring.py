@@ -679,6 +679,49 @@ def enrich_result_with_scores(result: dict, specs: dict) -> dict:
     result["estimated_tok_s"] = scores.estimated_tok_s
     result["score_provenance"] = {**scores.provenance, "size_source": size_source}
 
+    # KV/context-aware fit and context when architecture facts are present
+    # (Ollama-declared llama models); otherwise the legacy size proxies stand.
+    facts = result.get("model_facts")
+    if isinstance(facts, dict):
+        from ai_model_explorer import config
+
+        from . import model_facts as mf
+
+        target_context = config.settings.target_context
+        provenance = result["score_provenance"]
+        changed = False
+        kv_fit = mf.kv_aware_fit_score(facts, specs, target_context, mode_text)
+        if kv_fit is not None:
+            fit_score, required_gb = kv_fit
+            result["score_fit"] = fit_score
+            provenance["fit"] = {
+                **provenance.get("fit", {}),
+                "basis": "kv_inclusive_memory",
+                "memory_basis": "kv_inclusive_required",
+                "required_gb": required_gb,
+                "target_context": target_context,
+            }
+            changed = True
+        ctx = mf.context_capacity_score(facts, target_context)
+        if ctx is not None:
+            ctx_score, declared = ctx
+            result["score_context"] = ctx_score
+            provenance["context"] = {
+                "basis": "declared_context_capacity",
+                "declared_supported_context": declared,
+                "target_context": target_context,
+                "limitation": "Declared runtime context capacity vs target; not a measured context window.",
+            }
+            changed = True
+        if changed:
+            weights = USE_CASE_WEIGHTS.get(use_case_key, USE_CASE_WEIGHTS["general"])
+            result["score_composite"] = round(
+                result["score_quality"] * weights["quality"]
+                + result["score_speed"] * weights["speed"]
+                + result["score_fit"] * weights["fit"]
+                + result["score_context"] * weights["context"]
+            )
+
     # MoE metadata
     result["is_moe"] = detect_moe(name)
     if result["is_moe"]:

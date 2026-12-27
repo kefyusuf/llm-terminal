@@ -174,6 +174,51 @@ def get_installed_ollama_models():
     return []
 
 
+def fetch_ollama_model_facts(model_name):
+    """Fetch declared model facts for an installed Ollama model, or None.
+
+    Bounded /api/version + /api/tags (installed check) + /api/show (facts).
+    Returns None gracefully when Ollama is unavailable, the model is not
+    installed, or facts cannot be read. Used by the single-model scores path;
+    registry search does not call this per result (perf).
+    """
+    from ai_model_explorer.core.model_facts import ollama_model_facts
+
+    try:
+        with create_session(retry=False) as session:
+            base = _ollama_api_base()
+            version_resp = session.get(f"{base}/api/version", timeout=1)
+            if version_resp.status_code != 200:
+                return None
+            runtime_version = (version_resp.json() or {}).get("version")
+            tags_resp = session.get(f"{base}/api/tags", timeout=1)
+            if tags_resp.status_code != 200:
+                return None
+            models = (tags_resp.json() or {}).get("models") or []
+            prefix = model_name.split(":")[0].lower()
+            entry = next(
+                (
+                    m
+                    for m in models
+                    if isinstance(m, dict)
+                    and isinstance(m.get("name"), str)
+                    and m["name"].split(":")[0].lower() == prefix
+                ),
+                None,
+            )
+            if entry is None:
+                return None
+            show_resp = session.post(f"{base}/api/show", json={"model": model_name}, timeout=2)
+            if show_resp.status_code != 200:
+                return None
+            show = show_resp.json()
+            if not isinstance(show, dict):
+                return None
+            return ollama_model_facts(show, entry, runtime_version)
+    except (RequestException, ValueError, OSError):
+        return None
+
+
 def _installed_model_names(payload):
     """Extract lowercase model name prefixes from an ``/api/tags`` payload.
 
