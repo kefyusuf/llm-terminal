@@ -11,6 +11,8 @@ process in `docs/maintenance.md`.
 
 ### Added
 
+- Measurement-first personal calibration loop: `calibration add --report` derives a per-machine speed calibration from a measured Ollama calibration report and persists it (`speed_calibration.json` in the user-data dir). The speed estimate uses the measured throughput only for the exact calibrated model/backend/mode (provenance marks speed `measured`, basis `measured_calibration`); other models/dimensions stay heuristic and the composite remains heuristic. No extrapolation, no benchmark corpus; absent a store, scoring is unchanged.
+
 - `plan MODEL --facts` now reports a **context-aware fit verdict** (`context_aware_fit`): the KV-inclusive required memory (weights + KV cache + reserved overhead) from the gated llama-architecture scenario is classified against detected VRAM/RAM capacity into `GPU` / `GPU+CPU` / `CPU` / `No Fit`, exposed additively in the JSON envelope and as a printed line. Unsupported scenarios return `unknown` with a reason (no false verdict); the estimate stays heuristic (`measured: false`). Search-result scoring is unchanged.
 
 - Added a bounded, opt-in local Ollama calibration tool with exact installed identity, cloud-disabled checks, excluded warmup, separate timing metrics and prediction-error reports; a broad comparable inference corpus remains pending and existing scoring is unchanged.

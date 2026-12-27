@@ -171,10 +171,19 @@ def score_provenance(
     specs: dict,
     mode: str,
     speed_size_gb: float | None = None,
+    calibration: dict | None = None,
 ) -> dict:
     """Explain the actual heuristic inputs and defaults without claiming measurement."""
     effective_speed_size = size_gb if speed_size_gb is None else speed_size_gb
     moe_speed = effective_speed_size != size_gb
+    speed_calibration_fields: dict = {}
+    if calibration is not None:
+        speed_calibration_fields = {
+            "measured": True,
+            "measured_tok_s": calibration["measured_tok_s"],
+            "calibration_source": calibration.get("source"),
+            "calibration_context": calibration.get("workload_context"),
+        }
     backend = specs.get("backend", "cuda")
     if mode == "CPU":
         mem_bw = specs.get("mem_bandwidth_gb_s")
@@ -208,13 +217,14 @@ def score_provenance(
             "limitation": "Parameter count and quantization are proxies, not task benchmark results.",
         },
         "speed": {
-            "basis": "bandwidth_size_efficiency",
+            "basis": "measured_calibration" if calibration is not None else "bandwidth_size_efficiency",
             "bandwidth_source": source,
             "bandwidth_gb_s": bandwidth,
             "efficiency": _MODE_EFFICIENCY.get(mode, _MODE_EFFICIENCY["GPU"]),
             "mode": mode,
             "mode_default": mode not in _MODE_EFFICIENCY,
             "computed": mode != "No Fit" and effective_speed_size > 0,
+            **speed_calibration_fields,
             "limitation": (
                 "Estimated throughput; runtime, context length, batching and offload are not measured. "
                 + (
@@ -523,17 +533,22 @@ def score_model(
     use_case_key: str,
     specs: dict,
     mode: str,
+    calibration: dict | None = None,
 ) -> Scores:
     """Compute all four dimension scores and weighted composite for a model.
 
     Args:
-        model_name: Model name (unused currently, reserved for future).
+        model_name: Model name (used for MoE detection and calibration lookup).
         size_gb: Estimated model size in GB.
         params: Parameter count string (e.g., "8B", "70B").
         quant: Quantization level string.
         use_case_key: Use-case category key for weight selection.
         specs: Hardware specs dict from HardwareMonitor.
         mode: Inference mode ("GPU", "GPU+CPU", "CPU", "No Fit").
+        calibration: Optional per-machine speed-calibration entry. When it
+            matches the exact model/backend/mode, the speed estimate uses the
+            measured throughput (marked measured); other dimensions stay
+            heuristic. No extrapolation to other models.
 
     Returns:
         ``Scores`` dataclass with all dimension and composite values.
@@ -562,6 +577,20 @@ def score_model(
     estimated_tok_s = estimate_tok_per_s(
         speed_size_gb, gpu_name, mode, backend, specs.get("mem_bandwidth_gb_s")
     )
+
+    # Measurement-first personal loop: a calibration for this exact
+    # model/backend/mode replaces the heuristic throughput with the measured
+    # value (no extrapolation to other models). Other dimensions stay heuristic.
+    calibrated = (
+        isinstance(calibration, dict)
+        and calibration.get("model") == model_name
+        and calibration.get("backend") == backend
+        and calibration.get("mode") == mode
+        and type(calibration.get("measured_tok_s")) in (int, float)
+        and calibration["measured_tok_s"] > 0
+    )
+    if calibrated and calibration is not None:
+        estimated_tok_s = round(float(calibration["measured_tok_s"]), 1)
 
     # Map tok/s to 0-100 score
     # 0 tok/s → 0, 20 tok/s → 30, 50 tok/s → 50, 100 tok/s → 70, 200+ → 90+
@@ -593,7 +622,9 @@ def score_model(
         composite=composite,
         estimated_tok_s=estimated_tok_s,
         provenance=score_provenance(
-            size_gb, params, quant, use_case_key, specs, mode, speed_size_gb=speed_size_gb
+            size_gb, params, quant, use_case_key, specs, mode,
+            speed_size_gb=speed_size_gb,
+            calibration=calibration if calibrated else None,
         ),
     )
 
@@ -609,6 +640,7 @@ def enrich_result_with_scores(result: dict, specs: dict) -> dict:
     Also adds MoE metadata from model_intelligence if applicable.
     Returns the mutated *result* dict for convenience.
     """
+    from .calibration import load_calibration
     from .model_intelligence import detect_moe, parse_experts
 
     name = result.get("name", "")
@@ -636,6 +668,7 @@ def enrich_result_with_scores(result: dict, specs: dict) -> dict:
         use_case_key=use_case_key,
         specs=specs,
         mode=mode_text,
+        calibration=load_calibration(name, specs.get("backend", "cuda"), mode_text),
     )
 
     result["score_quality"] = scores.quality
