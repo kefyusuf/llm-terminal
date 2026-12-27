@@ -455,36 +455,43 @@ def compare(identities, input_path, json_output):
 @click.argument("model_name")
 def scores(model_name):
     """Show detailed scoring breakdown for MODEL_NAME."""
-    from ai_model_explorer.core.calibration import load_calibration
-    from ai_model_explorer.core.scoring import score_model
+    from ai_model_explorer.core.scoring import enrich_result_with_scores
     from ai_model_explorer.core.utils import (
         determine_use_case_key,
         estimate_model_size_gb,
         extract_params,
         infer_quant_from_name,
     )
+    from ai_model_explorer.providers.ollama_provider import fetch_ollama_model_facts
 
     monitor = HardwareMonitor()
     specs = monitor.get_specs()
-    size_gb = estimate_model_size_gb(model_name)
     params = extract_params(model_name)
     quant = infer_quant_from_name(model_name)
     use_case_key = determine_use_case_key(model_name)
     mode = "GPU" if specs.get("has_gpu") else "CPU"
-    calibration = load_calibration(model_name, specs.get("backend", "cuda"), mode)
 
-    result = score_model(
-        model_name=model_name,
-        size_gb=size_gb,
-        params=params,
-        quant=quant,
-        use_case_key=use_case_key,
-        specs=specs,
-        mode=mode,
-        calibration=calibration,
-    )
+    result = {
+        "name": model_name,
+        "params": params,
+        "quant": quant,
+        "use_case_key": use_case_key,
+        "mode": mode,
+        "_size_gb": estimate_model_size_gb(model_name),
+    }
+    # Attach runtime facts for an installed Ollama model when available
+    # (graceful: None when Ollama/facts are unavailable -> heuristic scoring).
+    facts = fetch_ollama_model_facts(model_name)
+    if facts:
+        result["model_facts"] = facts
+        disk_bytes = facts.get("disk_size_bytes")
+        if isinstance(disk_bytes, (int, float)) and disk_bytes > 0:
+            result["_size_gb"] = disk_bytes / 1024**3
+    enrich_result_with_scores(result, specs)
+    size_gb = result["_size_gb"]
+    provenance = result["score_provenance"]
 
-    speed_measured = result.provenance["speed"].get("measured", False)
+    speed_measured = provenance["speed"].get("measured", False)
     console.print(f"\n[bold cyan]Scores for {model_name}[/bold cyan]\n")
     if speed_measured:
         console.print("Speed is measured from a local calibration; other dimensions are heuristic estimates.")
@@ -496,19 +503,31 @@ def scores(model_name):
     console.print(f"  Use Case:  {use_case_key}")
     console.print(f"  Mode:      {mode}")
     console.print()
-    console.print(f"  Quality:   [bold]{result.quality}[/bold]/100")
+    console.print(f"  Quality:   [bold]{result['score_quality']}[/bold]/100")
     console.print(
-        f"  Speed:     [bold]{result.speed}[/bold]/100 ({result.estimated_tok_s:.0f} tok/s)"
+        f"  Speed:     [bold]{result['score_speed']}[/bold]/100 ({result['estimated_tok_s']:.0f} tok/s)"
     )
-    console.print(f"  Fit:       [bold]{result.fit}[/bold]/100")
-    console.print(f"  Context:   [bold]{result.context}[/bold]/100")
+    console.print(f"  Fit:       [bold]{result['score_fit']}[/bold]/100")
+    console.print(f"  Context:   [bold]{result['score_context']}[/bold]/100")
     console.print()
     console.print(
-        f"  Composite: [bold green]{result.composite}[/bold green]/100 ({use_case_key} weights)"
+        f"  Composite: [bold green]{result['score_composite']}[/bold green]/100 ({use_case_key} weights)"
     )
     for dimension in ("quality", "speed", "fit", "context"):
-        console.print(f"  {dimension.title()}: {result.provenance[dimension]['limitation']}")
-    speed_basis = result.provenance["speed"]
+        console.print(f"  {dimension.title()}: {provenance[dimension]['limitation']}")
+    fit_prov = provenance.get("fit", {})
+    if fit_prov.get("basis") == "kv_inclusive_memory":
+        console.print(
+            f"  Fit includes KV cache at {fit_prov['target_context']} tokens "
+            f"(required ~{fit_prov['required_gb']} GB)"
+        )
+    ctx_prov = provenance.get("context", {})
+    if ctx_prov.get("basis") == "declared_context_capacity":
+        console.print(
+            f"  Context from declared capacity: {ctx_prov['declared_supported_context']} tokens "
+            f"vs target {ctx_prov['target_context']}"
+        )
+    speed_basis = provenance["speed"]
     console.print(f"  Bandwidth assumption: {speed_basis['bandwidth_gb_s']} GB/s ({speed_basis['bandwidth_source']})")
     if speed_measured:
         console.print(

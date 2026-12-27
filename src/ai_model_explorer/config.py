@@ -81,6 +81,16 @@ class Settings(BaseSettings):
     ollama_api_base: str = "http://localhost:11434"
     ollama_timeout: int = 5
 
+    # Planning settings
+    target_context: int = 4096
+
+    @field_validator("target_context")
+    @classmethod
+    def _validate_target_context(cls, value: int) -> int:
+        if not 1 <= value <= 1048576:
+            raise ValueError("target_context must be between 1 and 1048576")
+        return value
+
     @field_validator("ollama_api_base")
     @classmethod
     def _validate_ollama_api_base(cls, value: str) -> str:
