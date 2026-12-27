@@ -6,7 +6,7 @@ default); do not reconstruct it here.
 
 ## Baseline
 
-- Main revision: `be9beaedfc2ebc214d9891683fd563ffa1738b30` (#275)
+- Main revision: `229046e7928349f5e2f8c83acf4b89c68c2e52ea` (#278)
 - Date: 2026-12-27
 
 ## House rules
@@ -27,10 +27,10 @@ leader; the gap is distribution/corpus/community, so the chosen path is
 accuracy + a measurement-first personal loop, not a flywheel operation.
 Prioritized accuracy backlog (roadmap table): (1) MoE-aware speed — DONE
 (#269); (2) CPU bandwidth roofline — DONE (#272); (3) context-aware fit
-verdict (facts path) — DONE (#275); next (4) calibration loop, (5) Windows
-AMD/Intel detection, (6) quant-aware recommendation sanity, (3b) wire
-KV/context into search-result scores. All December-audit issues
-(#187–#200, #217–#220) remain closed.
+verdict (facts path) — DONE (#275); (4) calibration loop — DONE (#278);
+next (5) Windows AMD/Intel detection, (6) quant-aware recommendation
+sanity, (3b) wire KV/context into search-result scores. All December-audit
+issues (#187–#200, #217–#220) remain closed.
 
 Recently completed: #238–#253 (December audit round), `v1.0.1` tagged;
 #256–#261 (2026-12-26 security/dependency round): Windows locks
@@ -58,8 +58,7 @@ content landed via #201–#209).
 
 ## Next step
 
-Backlog item 4: measurement-first calibration loop — let the existing
-Ollama calibration harness update per-machine scoring coefficients (it
-measures real tok/s today but "no scoring coefficient is changed"). Design
-how measured coefficients persist and feed the speed estimate without
-overclaiming accuracy.
+Backlog item 5: Windows AMD/Intel GPU detection robustness (a documented
+llmfit gap). Audit `src/ai_model_explorer/core/hardware.py` AMD/Intel
+detection paths on Windows, identify failure modes, and harden with
+regression tests.
