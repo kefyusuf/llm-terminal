@@ -6,7 +6,7 @@ default); do not reconstruct it here.
 
 ## Baseline
 
-- Main revision: `229046e7928349f5e2f8c83acf4b89c68c2e52ea` (#278)
+- Main revision: `ef6393b7f7bec15f54cbaae253c90f7a4c05d87f` (#281)
 - Date: 2026-12-27
 
 ## House rules
@@ -28,9 +28,9 @@ accuracy + a measurement-first personal loop, not a flywheel operation.
 Prioritized accuracy backlog (roadmap table): (1) MoE-aware speed — DONE
 (#269); (2) CPU bandwidth roofline — DONE (#272); (3) context-aware fit
 verdict (facts path) — DONE (#275); (4) calibration loop — DONE (#278);
-next (5) Windows AMD/Intel detection, (6) quant-aware recommendation
-sanity, (3b) wire KV/context into search-result scores. All December-audit
-issues (#187–#200, #217–#220) remain closed.
+(5) Windows AMD/Intel detection — DONE (#281); next (6) quant-aware
+recommendation sanity, (3b) wire KV/context into search-result scores.
+All December-audit issues (#187–#200, #217–#220) remain closed.
 
 Recently completed: #238–#253 (December audit round), `v1.0.1` tagged;
 #256–#261 (2026-12-26 security/dependency round): Windows locks
@@ -58,7 +58,7 @@ content landed via #201–#209).
 
 ## Next step
 
-Backlog item 5: Windows AMD/Intel GPU detection robustness (a documented
-llmfit gap). Audit `src/ai_model_explorer/core/hardware.py` AMD/Intel
-detection paths on Windows, identify failure modes, and harden with
-regression tests.
+Backlog item 6: quant-aware recommendation sanity — ensure recommendations
+do not pick a slower "optimal" quantization (llmfit's Q8 pick measured
+slower than Q4). Audit the recommendation/quant-ranking path and add a
+speed-aware sanity guard with regression tests.

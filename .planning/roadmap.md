@@ -1,6 +1,6 @@
 # AI Model Explorer — Active Roadmap
 
-**Baseline revision:** `229046e7928349f5e2f8c83acf4b89c68c2e52ea` (#278)
+**Baseline revision:** `ef6393b7f7bec15f54cbaae253c90f7a4c05d87f` (#281)
 **Status:** personal tool; direction = personal excellence (decided 2026-12-27)
 
 This file is the human-owned roadmap. Active work is the open-issue list
@@ -25,11 +25,10 @@ exact-head CI evidence):
 
 | # | Item | Why (evidence) |
 |---|---|---|
-| 5 | Windows AMD/Intel detection robustness | Documented llmfit detection gap. |
 | 6 | Quant-aware recommendation sanity (do not pick a slower "optimal" quant) | llmfit's Q8 "optimal" pick measured slower than Q4. |
 | 3b | Wire KV/context into search-result fit/context scores (target-context config + provider facts plumbing) | Follow-up to #275: search results lack per-model architecture facts; only Ollama-declared models have them. |
 
-Items 1 (MoE-aware speed, #269), 2 (CPU bandwidth roofline, #272), 3 (context-aware fit verdict, facts path, #275) and 4 (measurement-first personal calibration loop, #278) landed — see Completed baseline.
+Items 1 (MoE-aware speed, #269), 2 (CPU bandwidth roofline, #272), 3 (context-aware fit verdict, facts path, #275), 4 (measurement-first personal calibration loop, #278) and 5 (Windows AMD/Intel GPU detection, #281) landed — see Completed baseline.
 
 New work starts as a GitHub issue with acceptance criteria, then lands as
 small PRs. Stay personal: no PyPI/web/corpus ops are planned.
@@ -65,5 +64,6 @@ Implemented and verified; do not re-open as generic tasks:
 - Personal-excellence accuracy item 2 (#272): CPU-mode speed uses a measured memory-bandwidth probe (`ctypes.memmove`, cached) instead of GPU bandwidth, with a documented CPU efficiency and fallback default; GPU/GPU+CPU unchanged; provenance `memory_probe`/`memory_default`.
 - Personal-excellence accuracy item 3 (#275): context-aware fit verdict on the facts path — KV-inclusive required memory classified against detected capacity (GPU/GPU+CPU/CPU/No Fit), gated to supported llama architecture, `unknown` for unsupported scenarios; search-result scoring wiring is follow-up 3b.
 - Personal-excellence accuracy item 4 (#278): measurement-first personal calibration loop — `calibration add --report` persists a per-machine measured speed; the estimate uses it only for the exact model/backend/mode (speed provenance `measured`), composite stays heuristic; no extrapolation.
+- Personal-excellence accuracy item 5 (#281): Windows AMD/Intel GPU detection via the display-class registry (pure-stdlib `winreg`), with total VRAM; runs only when no tool-based path detected a GPU; existing NVIDIA/Linux/Apple paths unchanged.
 - Architecture (#194): shared search service for CLI/REST with logging wired and redacted; all providers on BaseProvider; plain fit fields with markup confined to the app layer; orchestrator/provider search functions decomposed. The TUI keeps its streaming orchestrator by design (progress callbacks + mid-flight cancellation differ from the sequential service).
 - Security/dependency round (#256–#261, 2026-12-26): Windows locks regenerated natively to the Linux-proven patched versions (all 38 Dependabot alerts closed), PyYAML 6.0.5 on both platforms (CVE-2026-142207), mypy 2.5.0, ruff 0.17.8, urllib3 2.8.1, huggingface_hub 2.8.0 — every lock change generated per-OS, never hand-edited.
