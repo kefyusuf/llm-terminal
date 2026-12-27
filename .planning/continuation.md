@@ -6,7 +6,7 @@ default); do not reconstruct it here.
 
 ## Baseline
 
-- Main revision: `ef6393b7f7bec15f54cbaae253c90f7a4c05d87f` (#281)
+- Main revision: `209c9d195649e7fb81eeed8647d094b580d39203` (#284)
 - Date: 2026-12-27
 
 ## House rules
@@ -25,12 +25,12 @@ Direction decided 2026-12-27: **personal excellence** (see roadmap). The
 competitive analysis found the speed formula already matches the traction
 leader; the gap is distribution/corpus/community, so the chosen path is
 accuracy + a measurement-first personal loop, not a flywheel operation.
-Prioritized accuracy backlog (roadmap table): (1) MoE-aware speed — DONE
-(#269); (2) CPU bandwidth roofline — DONE (#272); (3) context-aware fit
-verdict (facts path) — DONE (#275); (4) calibration loop — DONE (#278);
-(5) Windows AMD/Intel detection — DONE (#281); next (6) quant-aware
-recommendation sanity, (3b) wire KV/context into search-result scores.
-All December-audit issues (#187–#200, #217–#220) remain closed.
+All six core accuracy items DONE: (1) MoE-aware speed #269; (2) CPU
+bandwidth roofline #272; (3) context-aware fit verdict (facts path) #275;
+(4) calibration loop #278; (5) Windows AMD/Intel detection #281;
+(6) speed-aware quantization selection #284. Only follow-up (3b) wire
+KV/context into search-result scores remains. All December-audit issues
+(#187–#200, #217–#220) remain closed.
 
 Recently completed: #238–#253 (December audit round), `v1.0.1` tagged;
 #256–#261 (2026-12-26 security/dependency round): Windows locks
@@ -58,7 +58,7 @@ content landed via #201–#209).
 
 ## Next step
 
-Backlog item 6: quant-aware recommendation sanity — ensure recommendations
-do not pick a slower "optimal" quantization (llmfit's Q8 pick measured
-slower than Q4). Audit the recommendation/quant-ranking path and add a
-speed-aware sanity guard with regression tests.
+Core accuracy backlog complete. Optional follow-up 3b: wire KV/context
+into search-result fit/context scores (needs a target-context config and
+provider facts plumbing; only Ollama-declared models carry architecture
+facts). Otherwise pick the next issue-sized item.
