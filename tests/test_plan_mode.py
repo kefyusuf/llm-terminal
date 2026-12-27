@@ -2,7 +2,7 @@
 
 import pytest
 
-from ai_model_explorer.core.model_intelligence import _gpu_class_for_vram, plan_hardware_for_model
+from llm_model_explorer.core.model_intelligence import _gpu_class_for_vram, plan_hardware_for_model
 
 
 class TestPlanHardwareForModel:

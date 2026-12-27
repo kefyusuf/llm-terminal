@@ -14,9 +14,9 @@ from unittest.mock import MagicMock
 import pytest
 from click.testing import CliRunner
 
-from ai_model_explorer import cli, config
-from ai_model_explorer.core import model_facts as mf
-from ai_model_explorer.core.scoring import enrich_result_with_scores
+from llm_model_explorer import cli, config
+from llm_model_explorer.core import model_facts as mf
+from llm_model_explorer.core.scoring import enrich_result_with_scores
 
 FACTS = {
     "schema_version": 1,
@@ -156,7 +156,7 @@ def _facts_session():
 
 class TestFetchOllamaFacts:
     def test_returns_facts_for_installed(self, monkeypatch):
-        from ai_model_explorer.providers import ollama_provider as op
+        from llm_model_explorer.providers import ollama_provider as op
 
         session = _facts_session()
         monkeypatch.setattr(op, "create_session", lambda retry=False: _session_ctx(session))
@@ -166,7 +166,7 @@ class TestFetchOllamaFacts:
         assert facts["declared_supported_context"] == 8192
 
     def test_none_when_not_installed(self, monkeypatch):
-        from ai_model_explorer.providers import ollama_provider as op
+        from llm_model_explorer.providers import ollama_provider as op
 
         session = _facts_session()
         session.get.side_effect = lambda url, timeout=None: SimpleNamespace(
@@ -179,7 +179,7 @@ class TestFetchOllamaFacts:
     def test_none_when_unavailable(self, monkeypatch):
         from requests.exceptions import ConnectionError
 
-        from ai_model_explorer.providers import ollama_provider as op
+        from llm_model_explorer.providers import ollama_provider as op
 
         def boom(retry=False):
             raise ConnectionError("down")
@@ -191,11 +191,11 @@ class TestFetchOllamaFacts:
 class TestCliScoresFacts:
     def _invoke(self, monkeypatch, facts):
         monkeypatch.setattr(
-            "ai_model_explorer.cli.HardwareMonitor",
+            "llm_model_explorer.cli.HardwareMonitor",
             lambda: SimpleNamespace(get_specs=lambda: SPECS),
         )
         monkeypatch.setattr(
-            "ai_model_explorer.providers.ollama_provider.fetch_ollama_model_facts",
+            "llm_model_explorer.providers.ollama_provider.fetch_ollama_model_facts",
             lambda name: facts,
         )
         monkeypatch.setattr(config.settings, "target_context", 4096)

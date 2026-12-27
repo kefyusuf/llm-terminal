@@ -1,4 +1,4 @@
-from ai_model_explorer import main
+from llm_model_explorer import main
 
 
 def test_main_invokes_app_run(monkeypatch):

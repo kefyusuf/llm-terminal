@@ -14,7 +14,7 @@ are included.
 | Version | Development `1.0.1`; unpublished |
 | Candidate source | `133d35540183f40d55e129d07a6e34c3ab4053f5` |
 | Merged application source | `92a532144b17de7018c446a47b313f4cb5f86440` ([PR #173](https://github.com/kefyusuf/llm-terminal/pull/173)) |
-| Wheel | `ai_model_explorer-1.0.1-py3-none-any.whl`, 148,899 bytes |
+| Wheel | `llm_model_explorer-1.0.1-py3-none-any.whl`, 148,899 bytes |
 | Wheel SHA-256 | `6f07998c1d3cc109aab2954e97e73ccbac368ed2d00f68e41bfb40d80d1d7541` |
 | Candidate manifest SHA-256 | `83b673a4570f94d7598541676b0219e29f74586700377f7ee23dfff359e3d4a2` |
 | Participant runtime | Native Windows, AMD64, Python 3.12.14 |

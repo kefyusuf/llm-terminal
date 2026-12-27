@@ -51,8 +51,8 @@ origins and all 11 installation/startup checks.
 
 | Input | Bytes | SHA-256 |
 |---|---|---|
-| `ai_model_explorer-1.0.1-py3-none-any.whl` | 145574 | `ec49018eb98c52bd4cccdd108671b89f39c7ce286aa12eec685c31516fe3496d` |
-| `ai_model_explorer-1.0.1.tar.gz` | 231759 | `76ed67855a31c61443a0a561b21106a14a54d9540c9f292750e50cfd6e487ed8` |
+| `llm_model_explorer-1.0.1-py3-none-any.whl` | 145574 | `ec49018eb98c52bd4cccdd108671b89f39c7ce286aa12eec685c31516fe3496d` |
+| `llm_model_explorer-1.0.1.tar.gz` | 231759 | `76ed67855a31c61443a0a561b21106a14a54d9540c9f292750e50cfd6e487ed8` |
 
 The original candidate artifact is
 `package-candidate-88fed3f02bf8607407fbbe4250106c52971147cb` in that Package run;

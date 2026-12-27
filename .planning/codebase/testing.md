@@ -20,7 +20,7 @@ vars); otherwise CLI output tests see ANSI codes CI does not produce.
 | verify | `python scripts/dev.py verify` | Full pytest suite, import smoke (`import main, app`), ruff check |
 | coverage | `python scripts/dev.py coverage` | Pytest with branch coverage; gate `fail_under = 80` in `pyproject.toml` (ratchet up only) |
 | smoke | `python scripts/dev.py smoke` | `cli system`, REST API boot, TUI headless boot (`AIMODEL_SMOKE=1`), in-process download manager |
-| typecheck | mypy (CI job) | All production modules/packages: `src/ai_model_explorer/api_server.py cli.py config.py main.py tui_app.py app core downloads providers results search terminal_ui` gate in `.github/workflows/ci.yml` |
+| typecheck | mypy (CI job) | All production modules/packages: `src/llm_model_explorer/api_server.py cli.py config.py main.py tui_app.py app core downloads providers results search terminal_ui` gate in `.github/workflows/ci.yml` |
 | audit | `pip-audit --require-hashes` (CI job) | CVE check over the two Linux lock files |
 | context | `python scripts/dev.py context-check` (CI job) | Dead backticked paths in `AGENTS.md`, `.planning/` (excluding archive), and `README.md` fail; stale `generated_from` baselines warn |
 | live | `python scripts/dev.py live` | Opt-in only: live provider/network tests (`--run-live`) + release preflight; never a merge gate |

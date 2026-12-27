@@ -3,9 +3,9 @@
 Run an explicit diagnostic without starting runtimes, downloading models, or changing trust settings:
 
 ```console
-ai-model-explorer-cli doctor
-ai-model-explorer-cli doctor --json --timeout 5
-ai-model-explorer-cli doctor --offline --json
+llm-model-explorer-cli doctor
+llm-model-explorer-cli doctor --json --timeout 5
+llm-model-explorer-cli doctor --offline --json
 ```
 
 From a checkout, use `python cli.py doctor` with the project's Python environment. The command is included in the existing installed CLI entry point.

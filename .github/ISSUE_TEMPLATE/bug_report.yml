@@ -14,7 +14,7 @@ body:
     attributes:
       label: Steps to reproduce
       placeholder: |
-        1. Run `ai-model-explorer-cli search llama`
+        1. Run `llm-model-explorer-cli search llama`
         2. ...
     validations:
       required: true
@@ -22,7 +22,7 @@ body:
     id: version
     attributes:
       label: Version
-      description: Output of `ai-model-explorer-cli --version`, or the commit you installed from.
+      description: Output of `llm-model-explorer-cli --version`, or the commit you installed from.
     validations:
       required: true
   - type: dropdown

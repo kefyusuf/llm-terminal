@@ -2,7 +2,7 @@
 
 import pytest
 
-from ai_model_explorer.core.scoring import find_gpu_bandwidth
+from llm_model_explorer.core.scoring import find_gpu_bandwidth
 
 
 @pytest.mark.parametrize(

@@ -6,9 +6,9 @@ import threading
 
 import pytest
 
-from ai_model_explorer.core import http_client
-from ai_model_explorer.downloads.manager import DownloadManager
-from ai_model_explorer.search.search_cache import SearchCache
+from llm_model_explorer.core import http_client
+from llm_model_explorer.downloads.manager import DownloadManager
+from llm_model_explorer.search.search_cache import SearchCache
 
 
 def _specs():
@@ -151,7 +151,7 @@ def test_manager_run_start_failure_cleans_state(tmp_path, monkeypatch):
 def test_api_server_monitor_is_per_instance():
     import inspect
 
-    from ai_model_explorer.api_server import ModelAPIHandler, create_server
+    from llm_model_explorer.api_server import ModelAPIHandler, create_server
 
     assert isinstance(inspect.getattr_static(ModelAPIHandler, "monitor"), property)
 

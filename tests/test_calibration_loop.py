@@ -10,8 +10,8 @@ import json
 
 import pytest
 
-from ai_model_explorer.core import calibration
-from ai_model_explorer.core.scoring import enrich_result_with_scores, score_model
+from llm_model_explorer.core import calibration
+from llm_model_explorer.core.scoring import enrich_result_with_scores, score_model
 
 REPORT = {
     "schema_version": 1,
@@ -144,7 +144,7 @@ class TestCli:
 
         from click.testing import CliRunner
 
-        from ai_model_explorer import cli
+        from llm_model_explorer import cli
 
         path = tmp_path / "cal.json"
         monkeypatch.setattr(calibration, "store_path", lambda: path)
@@ -167,7 +167,7 @@ class TestCli:
     def test_calibration_add_rejects_non_measured(self, tmp_path):
         from click.testing import CliRunner
 
-        from ai_model_explorer import cli
+        from llm_model_explorer import cli
 
         report_file = tmp_path / "report.json"
         report_file.write_text(json.dumps({**REPORT, "status": "estimated"}), encoding="utf-8")

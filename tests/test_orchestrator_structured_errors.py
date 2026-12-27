@@ -1,7 +1,7 @@
-from ai_model_explorer.core.errors import ProviderError
-from ai_model_explorer.providers import SearchResult
-from ai_model_explorer.search import search_orchestrator
-from ai_model_explorer.search.search_orchestrator import SearchOrchestrator, SearchOutcome
+from llm_model_explorer.core.errors import ProviderError
+from llm_model_explorer.providers import SearchResult
+from llm_model_explorer.search import search_orchestrator
+from llm_model_explorer.search.search_orchestrator import SearchOrchestrator, SearchOutcome
 
 
 class StubMonitor:

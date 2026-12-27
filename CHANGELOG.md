@@ -9,6 +9,8 @@ process in `docs/maintenance.md`.
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-27
+
 ### Added
 
 - KV/context-aware search-result fit and context scores: a new `target_context` setting (default 4096, env `AIMODEL_TARGET_CONTEXT`, bounded) drives KV-inclusive fit and declared-context-capacity scoring when a result carries architecture facts. `kv_aware_fit_score` adds KV-cache + overhead memory at the target context (reusing the gated KV formula); `context_capacity_score` scores declared supported context vs target (real capacity, not a size proxy). Enrichment applies these only for facts-bearing results (provenance `kv_inclusive_memory` / `declared_context_capacity`); without facts the legacy size proxies are unchanged. `fetch_ollama_model_facts` reads declared facts for an installed Ollama model (bounded /api/version + /api/tags + /api/show, graceful None) and the CLI `scores` command uses them when present, falling back to the name-based heuristic otherwise.
@@ -53,6 +55,8 @@ process in `docs/maintenance.md`.
 
 
 ### Changed
+
+- **Renamed the distribution to `llm-model-explorer`** (import package `llm_model_explorer`; console scripts `llm-model-explorer`, `llm-model-explorer-cli`, `llm-model-explorer-api`). The previous name `ai-model-explorer` collides on PyPI with an unrelated project that also installs the `ai_model_explorer` import package and the `ai-model-explorer` script, so a stranger's `pip install ai-model-explorer` installed the wrong tool. The new name is unique and coexists cleanly. The product display name stays "AI Model Explorer"; the `AIMODEL_` environment-variable prefix (and `HF_TOKEN` alias) and the CLI command surface are unchanged. Install with `pip install llm-model-explorer`.
 
 - CPU-mode speed estimates now use a measured system memory-bandwidth probe (pure-stdlib `ctypes.memmove`, cached per hardware monitor) instead of GPU bandwidth, with a documented CPU efficiency and a conservative fallback default. CPU inference is bound by DDR bandwidth, not GPU bandwidth; this corrects the previously wrong basis. GPU/GPU+CPU modes are unchanged; provenance adds `memory_probe`/`memory_default` bandwidth sources. The estimate remains a heuristic (`measured: false`).
 
@@ -328,4 +332,5 @@ process in `docs/maintenance.md`.
 - Pinned dependency ranges and split runtime/dev requirements.
 - Added live platform integration tests and a release preflight script.
 
-[Unreleased]: https://github.com/kefyusuf/llm-terminal/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/kefyusuf/llm-terminal/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/kefyusuf/llm-terminal/compare/v1.0.1...v2.0.0

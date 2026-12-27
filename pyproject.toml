@@ -3,8 +3,8 @@ requires = ["setuptools>=77.0.3", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "ai-model-explorer"
-version = "1.0.1"
+name = "llm-model-explorer"
+version = "2.0.0"
 description = "Terminal UI for discovering, comparing, and downloading local LLM models"
 readme = "README.md"
 requires-python = ">=3.10,<3.15"
@@ -30,13 +30,13 @@ dependencies = [
 ]
 
 [project.scripts]
-ai-model-explorer = "ai_model_explorer.main:main"
-ai-model-explorer-cli = "ai_model_explorer.cli:cli"
-ai-model-explorer-api = "ai_model_explorer.api_server:main"
+llm-model-explorer = "llm_model_explorer.main:main"
+llm-model-explorer-cli = "llm_model_explorer.cli:cli"
+llm-model-explorer-api = "llm_model_explorer.api_server:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["ai_model_explorer*"]
+include = ["llm_model_explorer*"]
 
 # ---------------------------------------------------------------------------
 # Ruff — linter & formatter
@@ -66,7 +66,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.isort]
-known-first-party = ["ai_model_explorer", "scripts"]
+known-first-party = ["llm_model_explorer", "scripts"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S104", "S105", "S106", "S108", "S310"]

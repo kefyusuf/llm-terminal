@@ -7,7 +7,7 @@ import urllib.request
 from contextlib import contextmanager
 from unittest.mock import patch
 
-from ai_model_explorer.api_server import DEFAULT_HOST, ModelAPIHandler, create_server
+from llm_model_explorer.api_server import DEFAULT_HOST, ModelAPIHandler, create_server
 
 
 @contextmanager

@@ -34,15 +34,15 @@ import importlib.metadata as metadata
 import json
 import platform
 
-distribution = metadata.distribution("ai-model-explorer")
+distribution = metadata.distribution("llm-model-explorer")
 recorded = {Path(distribution.locate_file(item)).resolve() for item in distribution.files or []}
 modules = (
-    "ai_model_explorer.main", "ai_model_explorer.cli", "ai_model_explorer.api_server",
-    "ai_model_explorer.config", "ai_model_explorer.tui_app",
-    "ai_model_explorer.app.modals", "ai_model_explorer.core.scoring", "ai_model_explorer.core.diagnostics", "ai_model_explorer.core.hardware", "ai_model_explorer.core.exports", "ai_model_explorer.core.model_facts",
-    "ai_model_explorer.downloads.manager", "ai_model_explorer.downloads.backends", "ai_model_explorer.providers.hf_provider",
-    "ai_model_explorer.providers.ollama_provider", "ai_model_explorer.providers.lmstudio_provider", "ai_model_explorer.providers.docker_provider",
-    "ai_model_explorer.providers.mlx_provider", "ai_model_explorer.results.results_presenter", "ai_model_explorer.search.search_orchestration", "ai_model_explorer.terminal_ui",
+    "llm_model_explorer.main", "llm_model_explorer.cli", "llm_model_explorer.api_server",
+    "llm_model_explorer.config", "llm_model_explorer.tui_app",
+    "llm_model_explorer.app.modals", "llm_model_explorer.core.scoring", "llm_model_explorer.core.diagnostics", "llm_model_explorer.core.hardware", "llm_model_explorer.core.exports", "llm_model_explorer.core.model_facts",
+    "llm_model_explorer.downloads.manager", "llm_model_explorer.downloads.backends", "llm_model_explorer.providers.hf_provider",
+    "llm_model_explorer.providers.ollama_provider", "llm_model_explorer.providers.lmstudio_provider", "llm_model_explorer.providers.docker_provider",
+    "llm_model_explorer.providers.mlx_provider", "llm_model_explorer.results.results_presenter", "llm_model_explorer.search.search_orchestration", "llm_model_explorer.terminal_ui",
 )
 origins = {}
 for name in modules:
@@ -86,7 +86,7 @@ def isolated_environment(runtime: Path) -> dict[str, str]:
         {
             "AIMODEL_SMOKE": "1",
             "AIMODEL_CACHE_DB_PATH": str(runtime / "cache.db"),
-            "AIMODEL_DOWNLOAD_DB_PATH": str(runtime / "ai_model_explorer.downloads.db"),
+            "AIMODEL_DOWNLOAD_DB_PATH": str(runtime / "llm_model_explorer.downloads.db"),
             "AIMODEL_HF_MODELS_DIR": str(runtime / "models"),
             "AIMODEL_OLLAMA_API_BASE": "http://127.0.0.1:1",
             "LMSTUDIO_HOST": "http://127.0.0.1:1",
@@ -175,7 +175,7 @@ def verify_package(artifact: Path, checkout: Path) -> dict:
         suffix = ".exe" if os.name == "nt" else ""
         output = run_step(
             "installed CLI entry point",
-            [str(scripts / ("ai-model-explorer-cli" + suffix)), "version"],
+            [str(scripts / ("llm-model-explorer-cli" + suffix)), "version"],
             cwd,
             env,
             15,
@@ -186,7 +186,7 @@ def verify_package(artifact: Path, checkout: Path) -> dict:
             run_step(
                 "installed offline doctor",
                 [
-                    str(scripts / ("ai-model-explorer-cli" + suffix)),
+                    str(scripts / ("llm-model-explorer-cli" + suffix)),
                     "doctor",
                     "--offline",
                     "--json",
@@ -198,17 +198,17 @@ def verify_package(artifact: Path, checkout: Path) -> dict:
         )
         if doctor.get("offline") is not True or doctor.get("status") == "error":
             raise ValueError("installed offline doctor failed")
-        verify_cli_exports(scripts / ("ai-model-explorer-cli" + suffix), cwd, env)
+        verify_cli_exports(scripts / ("llm-model-explorer-cli" + suffix), cwd, env)
         run_step(
             "installed TUI entry point",
-            [str(scripts / ("ai-model-explorer" + suffix))],
+            [str(scripts / ("llm-model-explorer" + suffix))],
             cwd,
             env,
             45,
         )
-        run_step("installed REST health", [str(python), "-I", "-m", "ai_model_explorer.api_server"], cwd, env, 20)
+        run_step("installed REST health", [str(python), "-I", "-m", "llm_model_explorer.api_server"], cwd, env, 20)
         run_step("installed download manager", [str(python), "-I", "-c",
-                 "from ai_model_explorer.downloads.manager import DownloadManager; manager = DownloadManager(); "
+                 "from llm_model_explorer.downloads.manager import DownloadManager; manager = DownloadManager(); "
                  "assert manager.list_jobs() == []; manager.shutdown()"], cwd, env, 20)
         return {
             "schema_version": 1,

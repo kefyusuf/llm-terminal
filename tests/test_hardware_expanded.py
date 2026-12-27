@@ -1,6 +1,6 @@
 """Tests for expanded hardware detection — AMD, Intel, Apple, backend."""
 
-from ai_model_explorer.core.hardware import (
+from llm_model_explorer.core.hardware import (
     HardwareMonitor,
     detect_gpu_vendor,
     detect_gpu_vendor_from_name,

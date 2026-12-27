@@ -23,3 +23,7 @@ models/.cache/
 # Local deep-research artifacts (notes and reports) — kept untracked, not committed.
 /reports/
 /research_notes/
+
+# Python build artifacts (regenerable; never commit)
+build/
+dist/

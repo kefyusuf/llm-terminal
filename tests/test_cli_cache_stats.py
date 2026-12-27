@@ -5,12 +5,12 @@ import time
 
 from click.testing import CliRunner
 
-from ai_model_explorer.cli import cli
-from ai_model_explorer.core import cache_db
+from llm_model_explorer.cli import cli
+from llm_model_explorer.core import cache_db
 
 
 def _use_cache_path(tmp_path, monkeypatch, db_path):
-    monkeypatch.setattr("ai_model_explorer.config.settings.cache_db_path", db_path)
+    monkeypatch.setattr("llm_model_explorer.config.settings.cache_db_path", db_path)
     monkeypatch.setattr(cache_db, "_cache_db_path", db_path)
     cache_db._close_conn()
 

@@ -30,10 +30,10 @@ sources: [pyproject.toml, scripts/dev.py, docs/maintenance.md, AGENTS.md]
   `python scripts/dev.py verify` before pushing; ruff also selects
   bandit `S` — subprocess calls are fixed argv lists, never
   `shell=True`, and external inputs are validated before use.
-- Providers return `src/ai_model_explorer/providers/base.SearchResult`; structured failures
-  go through `src/ai_model_explorer/core/errors.ProviderError` alongside legacy error
+- Providers return `src/llm_model_explorer/providers/base.SearchResult`; structured failures
+  go through `src/llm_model_explorer/core/errors.ProviderError` alongside legacy error
   strings. New endpoint configuration must pass
-  `src/ai_model_explorer/core/endpoint_url.validate_http_base_url`.
+  `src/llm_model_explorer/core/endpoint_url.validate_http_base_url`.
 - Tests live in `tests/test_*.py` with fake sessions/APIs (stubs accept
   `**kwargs` like `requests`). Every bug fix lands with a regression
   test named after the behavior.

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ai_model_explorer.app.widgets import SystemInfoWidget
+from llm_model_explorer.app.widgets import SystemInfoWidget
 
 
 def test_system_info_widget_update_info_contains_cpu():

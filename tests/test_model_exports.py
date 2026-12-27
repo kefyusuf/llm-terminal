@@ -4,8 +4,8 @@ import json
 
 from click.testing import CliRunner
 
-import ai_model_explorer.providers.hf_provider as hf_provider
-from ai_model_explorer import cli
+import llm_model_explorer.providers.hf_provider as hf_provider
+from llm_model_explorer import cli
 
 
 def test_search_json_preserves_partial_results_errors_and_identity(monkeypatch):
@@ -35,7 +35,7 @@ def test_hardware_plan_json_keeps_estimates_and_unknown_identity_explicit(monkey
     from types import SimpleNamespace
 
     monkeypatch.setattr(
-        "ai_model_explorer.core.hardware.HardwareMonitor",
+        "llm_model_explorer.core.hardware.HardwareMonitor",
         lambda: SimpleNamespace(get_specs=lambda: {"vram_total": 24, "ram_total": 32}),
     )
     result = CliRunner().invoke(cli.cli, ["plan", "model-7b", "--context", "8192", "--json"])
@@ -57,7 +57,7 @@ def test_comparison_uses_saved_export_order_without_hardware_or_network(tmp_path
         raise AssertionError("offline comparison must not rediscover hardware")
 
     monkeypatch.setattr(cli, "HardwareMonitor", unexpected)
-    path = tmp_path / "ai_model_explorer.search.json"
+    path = tmp_path / "llm_model_explorer.search.json"
     data = {"schema_version": 1, "kind": "search", "errors": ["partial search"], "models": [
         {"id": "one", "name": "one", "source": "Hugging Face", "scores": {"composite": 1},
          "artifact_metadata_status": "invalid"},

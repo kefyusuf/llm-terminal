@@ -7,7 +7,7 @@ no false verdict. Heuristic; no runtime allocation measured.
 
 from __future__ import annotations
 
-from ai_model_explorer.core.model_facts import context_aware_fit, memory_scenario
+from llm_model_explorer.core.model_facts import context_aware_fit, memory_scenario
 
 FACTS = {
     "schema_version": 1,
@@ -108,10 +108,10 @@ class TestCliPlanFacts:
 
         from click.testing import CliRunner
 
-        from ai_model_explorer import cli
+        from llm_model_explorer import cli
 
         monkeypatch.setattr(
-            "ai_model_explorer.core.hardware.HardwareMonitor",
+            "llm_model_explorer.core.hardware.HardwareMonitor",
             lambda: SimpleNamespace(get_specs=lambda: {"vram_total": 24, "ram_total": 64}),
         )
         result = CliRunner().invoke(
@@ -134,10 +134,10 @@ class TestCliPlanFacts:
 
         from click.testing import CliRunner
 
-        from ai_model_explorer import cli
+        from llm_model_explorer import cli
 
         monkeypatch.setattr(
-            "ai_model_explorer.core.hardware.HardwareMonitor",
+            "llm_model_explorer.core.hardware.HardwareMonitor",
             lambda: SimpleNamespace(get_specs=lambda: {"vram_total": 0, "ram_total": 4}),
         )
         result = CliRunner().invoke(

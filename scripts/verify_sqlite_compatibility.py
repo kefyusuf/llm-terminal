@@ -83,8 +83,8 @@ def compare_contracts(previous, current):
 PROBE = """
 import hashlib, importlib.metadata, json, sqlite3, sys
 from pathlib import Path
-import ai_model_explorer.downloads.store
-distribution = importlib.metadata.distribution('ai-model-explorer')
+import llm_model_explorer.downloads.store
+distribution = importlib.metadata.distribution('llm-model-explorer')
 origin = Path(downloads.store.__file__).resolve()
 recorded = {Path(distribution.locate_file(item)).resolve() for item in distribution.files or []}
 if not origin.is_relative_to(Path(sys.prefix).resolve()) or origin not in recorded:

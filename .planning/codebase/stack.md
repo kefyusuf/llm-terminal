@@ -13,11 +13,11 @@ sources: [pyproject.toml, requirements/requirements.in, requirements/requirement
 - Python `>=3.10,<3.15` (`pyproject.toml`); canonical lock-generation
   runtime is Python 3.12 (`scripts/dev.py` `LOCK_PYTHON`).
 - Distribution: setuptools src layout (single top-level package
-  `ai_model_explorer` under `src/`), wheel + sdist
-  (`ai-model-explorer` 1.0.1). Three console scripts:
-  `ai-model-explorer` (`ai_model_explorer.main:main`),
-  `ai-model-explorer-cli` (`ai_model_explorer.cli:cli`), and
-  `ai-model-explorer-api` (`ai_model_explorer.api_server:main`).
+  `llm_model_explorer` under `src/`), wheel + sdist
+  (`llm-model-explorer` 1.0.1). Three console scripts:
+  `llm-model-explorer` (`llm_model_explorer.main:main`),
+  `llm-model-explorer-cli` (`llm_model_explorer.cli:cli`), and
+  `llm-model-explorer-api` (`llm_model_explorer.api_server:main`).
 
 Runtime dependencies (single source: `pyproject.toml`
 `[project.dependencies]`; `requirements/requirements.in` is generated

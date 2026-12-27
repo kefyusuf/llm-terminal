@@ -9,8 +9,8 @@ from rich.text import Text
 from textual.app import App
 from textual.widgets import Label
 
-from ai_model_explorer.app.modals import ComparisonModal, DownloadJobModal, PlanModeModal
-from ai_model_explorer.app.responsive_modals import ModelDetailModal
+from llm_model_explorer.app.modals import ComparisonModal, DownloadJobModal, PlanModeModal
+from llm_model_explorer.app.responsive_modals import ModelDetailModal
 
 # "[/]" with nothing open raises a MarkupError if it is parsed as markup;
 # the link tag would become a clickable link.
