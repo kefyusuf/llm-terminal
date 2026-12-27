@@ -1,6 +1,7 @@
 import os
 import platform
 import subprocess
+from typing import Any
 
 from loguru import logger
 
@@ -65,9 +66,12 @@ def windows_gpu_names() -> list[tuple[str, int | None]]:
     if platform.system() != "Windows":
         return []
     try:
-        import winreg
+        import winreg as _winreg
     except ImportError:  # pragma: no cover - non-Windows Python builds
         return []
+    # winreg is Windows-only; its attributes are unavailable to mypy on other
+    # platforms, so treat the module as Any for the registry reads below.
+    winreg: Any = _winreg
     adapters: list[tuple[str, int | None]] = []
     try:
         with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, _WINDOWS_DISPLAY_CLASS) as key:
