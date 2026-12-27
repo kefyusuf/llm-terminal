@@ -35,12 +35,12 @@ remain closed.
 
 Distribution milestone (#290): renamed to the unique PyPI distribution
 `llm-model-explorer` (import `llm_model_explorer`, scripts
-`llm-model-explorer`/`-cli`/`-api`) to resolve a three-layer collision with
-an unrelated `ai-model-explorer` PyPI project. Display name "AI Model
-Explorer", `AIMODEL_` env prefix, and CLI surface preserved. Removed
-tracked `build/` artifacts; added README quickstart + `release.yml`
-(trusted publishing). Version `2.0.0`; CHANGELOG finalized. Publication is
-prepared but NOT yet live — gated on the maintainer's PyPI setup (below).
+`llm-model-explorer`/`-cli`/`-api`), resolving a three-layer collision with
+an unrelated `ai-model-explorer` PyPI project. Display name, `AIMODEL_` env
+prefix, and CLI surface preserved; tracked build artifacts removed; README
+quickstart + `release.yml` (trusted publishing) added; version `2.0.0`,
+CHANGELOG finalized. Publication prepared but NOT live — gated on the
+maintainer's PyPI setup (below).
 
 Recently completed: #238–#253 (December audit round), `v1.0.1` tagged;
 #256–#261 (2026-12-26 security/dependency round): Windows locks
