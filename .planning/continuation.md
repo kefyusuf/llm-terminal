@@ -59,5 +59,6 @@ content landed via #201–#209).
 ## Next step
 
 Backlog item 5: Windows AMD/Intel GPU detection robustness (a documented
-llmfit gap). Audit `core/hardware.py` AMD/Intel detection paths on Windows,
-identify failure modes, and harden with regression tests.
+llmfit gap). Audit `src/ai_model_explorer/core/hardware.py` AMD/Intel
+detection paths on Windows, identify failure modes, and harden with
+regression tests.
