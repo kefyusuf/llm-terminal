@@ -1,6 +1,6 @@
 # AI Model Explorer — Active Roadmap
 
-**Baseline revision:** `209c9d195649e7fb81eeed8647d094b580d39203` (#284)
+**Baseline revision:** `f711dcb5debdc6101fb06aac97e00c89cb39b110` (#287)
 **Status:** personal tool; direction = personal excellence (decided 2026-12-27)
 
 This file is the human-owned roadmap. Active work is the open-issue list
@@ -23,11 +23,13 @@ corpus-flywheel operation (consciously out of scope).
 Prioritized accuracy backlog (each lands as its own issue + PR with
 exact-head CI evidence):
 
-| # | Item | Why (evidence) |
-|---|---|---|
-| 3b | Wire KV/context into search-result fit/context scores (target-context config + provider facts plumbing) | Follow-up to #275: search results lack per-model architecture facts; only Ollama-declared models have them. |
-
-All six core accuracy items landed — see Completed baseline: 1 MoE-aware speed (#269), 2 CPU bandwidth roofline (#272), 3 context-aware fit verdict facts path (#275), 4 measurement-first calibration loop (#278), 5 Windows AMD/Intel GPU detection (#281), 6 speed-aware quantization selection (#284). Only the 3b follow-up remains.
+The accuracy backlog is **complete** — all six core items plus the 3b
+follow-up landed (see Completed baseline): 1 MoE-aware speed (#269),
+2 CPU bandwidth roofline (#272), 3 context-aware fit verdict facts path
+(#275), 4 measurement-first calibration loop (#278), 5 Windows AMD/Intel
+GPU detection (#281), 6 speed-aware quantization selection (#284), and
+3b KV/context-aware search-result fit/context scores (#287). No accuracy
+backlog items remain; new work starts as a fresh issue.
 
 New work starts as a GitHub issue with acceptance criteria, then lands as
 small PRs. Stay personal: no PyPI/web/corpus ops are planned.
@@ -61,9 +63,10 @@ Implemented and verified; do not re-open as generic tasks:
 - Dependency majors: rich 15 (#215), psutil 7 (#241), nvidia-ml-py 13 (#242), huggingface_hub 2.x (#243, #244), textual 8.2.8 (#246).
 - Personal-excellence accuracy item 1 (#269): MoE-aware decode speed — active-expert + shared-weight active size for the bandwidth roofline (fit still on total size; dense unchanged; heuristic provenance with `moe_active_weighting`).
 - Personal-excellence accuracy item 2 (#272): CPU-mode speed uses a measured memory-bandwidth probe (`ctypes.memmove`, cached) instead of GPU bandwidth, with a documented CPU efficiency and fallback default; GPU/GPU+CPU unchanged; provenance `memory_probe`/`memory_default`.
-- Personal-excellence accuracy item 3 (#275): context-aware fit verdict on the facts path — KV-inclusive required memory classified against detected capacity (GPU/GPU+CPU/CPU/No Fit), gated to supported llama architecture, `unknown` for unsupported scenarios; search-result scoring wiring is follow-up 3b.
+- Personal-excellence accuracy item 3 (#275): context-aware fit verdict on the facts path — KV-inclusive required memory classified against detected capacity (GPU/GPU+CPU/CPU/No Fit), gated to supported llama architecture, `unknown` for unsupported scenarios; search-result scoring wiring landed as follow-up 3b (#287).
 - Personal-excellence accuracy item 4 (#278): measurement-first personal calibration loop — `calibration add --report` persists a per-machine measured speed; the estimate uses it only for the exact model/backend/mode (speed provenance `measured`), composite stays heuristic; no extrapolation.
 - Personal-excellence accuracy item 5 (#281): Windows AMD/Intel GPU detection via the display-class registry (pure-stdlib `winreg`), with total VRAM; runs only when no tool-based path detected a GPU; existing NVIDIA/Linux/Apple paths unchanged.
 - Personal-excellence accuracy item 6 (#284): speed-aware quantization selection (`select_speed_aware_quant`) picks the fastest acceptable-quality quant that fits, avoiding a slower "optimal" high quant; `select_best_quant` quality-max contract unchanged; CLI plan shows both picks additively.
+- Personal-excellence accuracy follow-up 3b (#287): KV/context-aware search-result fit and context scores — `target_context` config (default 4096, bounded) drives `kv_aware_fit_score` (KV-inclusive required memory via the gated KV formula) and `context_capacity_score` (declared context vs target) for facts-bearing results only (provenance `kv_inclusive_memory`/`declared_context_capacity`); without facts the legacy size proxies stand. `fetch_ollama_model_facts` (bounded /api/version + /api/tags + /api/show, graceful None) feeds CLI `scores` for installed Ollama models, heuristic otherwise.
 - Architecture (#194): shared search service for CLI/REST with logging wired and redacted; all providers on BaseProvider; plain fit fields with markup confined to the app layer; orchestrator/provider search functions decomposed. The TUI keeps its streaming orchestrator by design (progress callbacks + mid-flight cancellation differ from the sequential service).
 - Security/dependency round (#256–#261, 2026-12-26): Windows locks regenerated natively to the Linux-proven patched versions (all 38 Dependabot alerts closed), PyYAML 6.0.5 on both platforms (CVE-2026-142207), mypy 2.5.0, ruff 0.17.8, urllib3 2.8.1, huggingface_hub 2.8.0 — every lock change generated per-OS, never hand-edited.
